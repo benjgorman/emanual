@@ -167,8 +167,8 @@ class Shelf(Screen):
 
     def say(self, app: App, situation: str, **facts: str) -> None:
         """A remark, for as long as it takes to read. Then he goes back to minding the shelf."""
-        beside = app.canvas.heading_width(self.title) if self.title else 0
-        line = app.script.line(situation, lambda text: app.canvas.width(text, SMALL) <= 490 - beside, **facts)
+        room = 476 - app.canvas.heading_width(self.title) if self.title else 490   # what _draw_top leaves him
+        line = app.script.line(situation, lambda text: app.canvas.width(text, SMALL) <= room, **facts)
         self.line = line if app.prefs.chatty and app.canvas.present else ""
         self.move = al.SITTING.get(situation, "sit")
         self.spoke, self.until = self.now, self.now + 2200 + 55 * len(line)

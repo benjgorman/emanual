@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pygame
 
-from emanual import al, pad, reader
+from emanual import al, pad, reader, systems
 from emanual.app import BEDTIME
 from emanual.sprites import Actor, Art
 from emanual.ui import BODY, BUBBLE_TEXT, SMALL, Canvas
@@ -42,10 +42,25 @@ def test_what_he_says_stays_clear_of_the_name(pilot, monkeypatch):
     assert seen > 50                            # and it is only hidden behind the longest
 
 
+def test_no_name_is_cut_short_to_make_room_for_a_line(pilot, monkeypatch):
+    app, shelf, canvas, asked, widths = pilot.app, pilot.top, pilot.app.canvas, [], []
+    monkeypatch.setattr(app.script, "line", lambda situation, fits, **facts: asked.append(fits) or "")
+    monkeypatch.setattr(canvas, "heading", lambda text, x, y, width: widths.append(width))
+    for name in sorted({"Recently read", *(system.name for system in systems.builtin().values())}):
+        monkeypatch.setattr(type(shelf), "title", name)
+        shelf.say(app, "system", system=name)
+        for text in (line.format(system=name, page="128") for lines in al.LINES.values() for line in lines):
+            if asked[-1](text):
+                shelf.line = text
+                shelf._draw_top(canvas)
+                assert widths[-1] >= canvas.heading_width(name), (name, text)
+    assert len(widths) > 500
+
+
 def test_there_is_something_to_say_beside_every_collection():
     canvas, script = Canvas(), al.Script(3)
     for name in ("Super Nintendo", "Recently read", "PC Engine CD", "PlayStation", "Mega Drive"):
-        room = 490 - canvas.heading_width(name)
+        room = 476 - canvas.heading_width(name)
         for situation in ("system", "recent", "found"):
             assert script.line(situation, lambda text: canvas.width(text, SMALL) <= room, system=name), (name, room)
 
