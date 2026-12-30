@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (30 December 2026)
+
+First full release.
 
 - **Sharp on a television.** Covers, pages, words and AL are drawn with every pixel of a 720p picture, instead of being
   drawn for the handheld's screen and enlarged. It fills a widescreen too, with six covers on a shelf instead of four.

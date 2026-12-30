@@ -34,6 +34,9 @@ It never changes your manuals and never goes online.
 3. On the handheld, press **Start**, then **Game settings** and **Update gamelists**.
 4. Open **Tools** and choose **eManuAL**. Its box art appears once you have opened it.
 
+It should also run on KNULLI's other handhelds and fill their screens, such as the RG CubeXX, the RG34XX and the
+TrimUI Brick. Nobody has tried it on one yet, so please [say how it goes](https://github.com/benjgorman/emanual/issues).
+
 No manuals yet? KNULLI can download them: see the [guide](docs/GUIDE.md), which also covers the
 controls and how to remove eManuAL.
 

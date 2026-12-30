@@ -8,6 +8,7 @@
 import random
 import sys
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -19,6 +20,7 @@ from pilot import MARK, Pilot
 
 from emanual import ocr, pad
 from emanual.book import Book
+from emanual.platforms import KNULLI
 from emanual.prefs import Place
 
 MOVES = ("idle", "search", "found", "over", "read", "study", "offended", "asleep")
@@ -108,8 +110,10 @@ def main() -> None:
     shot("shelf-suggestion")
     pilot.press(pad.OVERVIEW).run(300)
     shot("cupboard")
+    card, app.platform = app.platform, replace(app.platform, home=KNULLI.home)      # the folder a handheld would show
     pilot.press(pad.UP, pad.SELECT)
     shot("about")
+    app.platform = card
     pilot.press(pad.BACK, pad.BACK, pad.ARRANGE, pad.DOWN, pad.RIGHT).run(300).wait()
     shot("arrange")
     pilot.press(pad.BACK).run(9000).wait()
