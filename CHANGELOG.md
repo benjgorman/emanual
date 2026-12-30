@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-rc.12 (30 December 2026)
+
+The first version to be published. It looks and works as rc.11 did.
+
+- **AL has [a licence of his own](emanual/character/LICENSE.txt).** The code is still GPL-3.0. AL, his lines, the logo
+  and the box art can be shared freely as part of eManuAL, and need permission for anything else.
+- eManuAL runs without AL's files, so that a project built from it can leave him out. [CONTRIBUTING.md](CONTRIBUTING.md)
+  says how.
+- *About eManuAL* explains both licences.
+
 ## 1.0.0-rc.11 (30 December 2026)
 
 - **ManuAL is now eManuAL.** So is AL, in full, but he still goes by AL.
