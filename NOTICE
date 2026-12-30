@@ -1,0 +1,64 @@
+eManuAL
+Copyright (c) 2026 Benjamin Gorman and eManuAL contributors
+https://github.com/benjgorman/emanual
+
+The eManuAL program is free software. You can share it and change it under the terms of version 3 of the
+GNU General Public License, published by the Free Software Foundation. It comes WITHOUT ANY
+WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+The full licence is in the LICENSE file beside this one, and at https://www.gnu.org/licenses/.
+
+
+WHAT THAT DOES NOT COVER
+
+AL, his pictures and animations, what he says, the eManuAL logo and the box art are not part of the
+program and are not under the GNU General Public License. They have a licence of their own, in
+emanual/character/LICENSE.txt. You may use and share them freely as part of eManuAL. Using them for
+anything else needs permission. The files are the ones in:
+
+    emanual/character
+    images (roms/tools/images in the release zip)
+    docs/screenshots, where the pictures show any of them
+
+The program runs without those files. CONTRIBUTING.md in the source says how to leave them out.
+
+The fonts in emanual/fonts have their own licence, in the same folder.
+
+eManuAL draws pages with Poppler (GPL-2.0-or-later, https://poppler.freedesktop.org), which the
+handheld's own software provides. eManuAL starts it as a separate program and does not include it.
+
+eManuAL reads scanned pages with Tesseract (https://github.com/tesseract-ocr/tesseract), a separate
+program in emanual/tesseract with its English model from tessdata_fast. Both are under the Apache License
+2.0. The program also contains Leptonica (BSD-2-Clause), musl (MIT) and the GCC runtime libraries
+(GPL-3.0 with the GCC Runtime Library Exception, which lets them be part of any program:
+https://www.gnu.org/licenses/gcc-exception-3.1.html). The licences of Tesseract, Leptonica and musl are
+in the same folder. None of these has been changed, and dev/ocr/Dockerfile in the source shows exactly
+how the program was built.
+
+
+ADDITIONAL PERMISSION, under section 7 of the GNU General Public License
+
+You may share the program, or anything based on it, together or combined with the files that Benjamin
+Gorman has published under AL's licence. Those files stay under AL's licence, and everything else
+stays under the GNU General Public License. The Corresponding Source for the result does not have to
+include the source of those files, such as the scripts that draw AL.
+
+
+ADDITIONAL TERMS, under sections 7(b) and 7(e) of the same licence
+
+If you share eManuAL, or anything based on it, you must keep this notice and the author credits
+below. Keep them in the source, and in the legal notices the program shows its users (in eManuAL,
+that is "About eManuAL" in Options):
+
+    eManuAL by Benjamin Gorman, https://github.com/benjgorman/emanual
+
+eManuAL's design and parts of its code come from memROMry, whose credit must be kept as well:
+
+    memROMry by Benjamin Gorman, https://github.com/benjgorman/memromry
+
+No rights are granted to use the names eManuAL and AL, or the eManuAL logo, as trade marks. You may
+always say truthfully that something is based on eManuAL or works with it.
+
+
+A REQUEST, not a condition
+
+If you share a changed version, please tag @benjgorman on GitHub. It would be lovely to see it.

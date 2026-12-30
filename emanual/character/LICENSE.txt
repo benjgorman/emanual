@@ -1,0 +1,102 @@
+AL'S LICENCE
+Version 1.0. Identifier: LicenseRef-eManuAL-AL
+
+Copyright (c) 2026 Benjamin Gorman, https://github.com/benjgorman
+
+    The software is a gift to the community. AL is on loan to the library.
+
+In short: use eManuAL with AL in it, copy it and share it, anywhere and for nothing. Ask before you
+use AL for anything else. The terms themselves are below.
+
+
+1. What this covers
+
+"AL" means the character called AL, or eManuAL in full, and the artwork that goes with him, so far as
+Benjamin Gorman holds the rights in them:
+
+  - his design
+  - his pictures, expressions, poses and animations, and their timing (al.png and al.json)
+  - what he says (lines.json)
+  - the eManuAL logo (logo.png)
+  - the box art and logo made for the handheld's menu (the images folder)
+  - all of these where they appear in pictures of eManuAL, such as those in docs/screenshots
+
+"eManuAL" means the app published at https://github.com/benjgorman/emanual.
+
+This licence does not cover the program itself, which is under version 3 of the GNU General Public
+License. The program includes the icons, the pixel lettering, the words of the interface and the
+drawing tools. It runs without AL, and nothing here limits what its own licence lets you do with it.
+
+
+2. Sharing eManuAL
+
+You may use, copy and share AL, unchanged, as part of eManuAL. You may do this in any form, in any
+place and for any purpose, including a commercial one. An app store, a firmware image and a handheld
+sold with eManuAL on it are all fine.
+
+
+3. Sharing a changed eManuAL
+
+You may also share AL as part of a version of eManuAL that you or somebody else has changed, if:
+
+  a) it is still an app for reading game manuals;
+  b) it says clearly that it has been changed, and does not suggest that Benjamin Gorman made or
+     approved the changes; and
+  c) AL himself has not been changed.
+
+Converting, compressing or resizing his files, or leaving some of them out, does not count as
+changing him, as long as he still looks like himself and says the same things.
+
+
+4. Showing him to people
+
+You may show AL in pictures, videos and streams of eManuAL, and in reviews, articles, guides and
+lessons about it, including ones that earn money.
+
+You may draw AL yourself and share your drawings, if you do not do it commercially, you say that he
+is AL from eManuAL by Benjamin Gorman, and you do not suggest that the drawings are official.
+
+
+5. Changing him for yourself
+
+You may change AL in any way you like for your own use, if you do not share the result.
+
+
+6. Everything else needs permission
+
+Please ask first, for example, if you would like to:
+
+  - use AL or the logo in or for another app, game, website, product or project
+  - put either of them on merchandise
+  - share or sell AL's files on their own, apart from eManuAL
+  - share a version of AL that you have changed
+
+You can ask at https://github.com/benjgorman/emanual/issues.
+
+
+7. Keeping this with him
+
+Whenever you share AL's files, keep this licence and its copyright line with them. A version of eManuAL
+without AL does not need this licence.
+
+
+8. How long this lasts
+
+These permissions are free, worldwide and for everyone. They last for as long as the rights in AL do,
+and they cannot be withdrawn while you keep to these terms. Later versions of eManuAL may come with
+different terms, but the ones that came with your copy still apply to it.
+
+If you break these terms, your permission ends. It comes back by itself if you put things right
+within 30 days of finding out. Anyone who received AL from you keeps their own permission for as long
+as they keep to the terms.
+
+
+9. The small print
+
+This licence gives no rights to use the names eManuAL and AL, or the logo, as trade marks. You may
+always say truthfully that something is eManuAL, is based on it or works with it.
+
+Nothing here takes away anything that the law lets you do without permission.
+
+AL comes as he is, without warranty of any kind. As far as the law allows, Benjamin Gorman is not
+liable for any loss or damage that comes from using him.

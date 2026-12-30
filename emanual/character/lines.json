@@ -1,0 +1,232 @@
+{
+  "copyright": "Copyright (c) 2026 Benjamin Gorman",
+  "licence": "LicenseRef-eManuAL-AL, in LICENSE.txt beside this file",
+  "standing": {
+    "error": "over",
+    "missing": "offended",
+    "empty": "offended",
+    "damaged": "offended",
+    "pictures": "over",
+    "zoomed": "zoom",
+    "finished": "joy",
+    "marked": "found"
+  },
+  "sitting": {
+    "resume": "sit-read",
+    "dusting": "sit-search",
+    "recent": "sit-read",
+    "admire": "sit-think",
+    "pick": "sit-found",
+    "first": "sit-joy",
+    "kept": "sit-read",
+    "returned": "sit-joy",
+    "again": "sit-joy",
+    "first-time": "sit-found",
+    "welcome-back": "sit-read",
+    "read-again": "sit-joy",
+    "pages": "sit-think",
+    "sheet": "sit-read",
+    "zoomed": "sit-zoom",
+    "found": "sit-found",
+    "not-found": "sit-over",
+    "ask-title": "sit-think",
+    "ask-words": "sit-think",
+    "reading": "sit-study",
+    "details": "sit-read",
+    "gone": "sit-joy"
+  },
+  "lines": {
+    "welcome": [
+      "Ah, someone who actually reads the manual.",
+      "Do come in. Mind the spines.",
+      "Remember when games came with these?",
+      "Everything is where it should be. I checked twice.",
+      "Take your time. They've waited this long.",
+      "Contrary to popular belief, these contain useful information.",
+      "Handle them however you like. They're tougher than I am."
+    ],
+    "resume": [
+      "I kept your page. Naturally.",
+      "This one's still open. I've been keeping it warm.",
+      "You were in the middle of something.",
+      "Where were we? I know where we were."
+    ],
+    "dusting": [
+      "One moment. Turning everything cover side out.",
+      "Just dusting the covers. This only happens once.",
+      "Let me put the good side facing you."
+    ],
+    "system": [
+      "The {system} shelf. A fine vintage.",
+      "Ah, the {system} years.",
+      "{system}. I'm told one shouldn't have favourites.",
+      "I dust this shelf on Tuesdays.",
+      "Good choice. These don't get enough visitors."
+    ],
+    "recent": [
+      "Your recent reading. Impeccable taste.",
+      "I've kept your place in all of these.",
+      "I use a proper bookmark. I'm not an animal."
+    ],
+    "admire": [
+      "Somebody painted that. By hand. For a manual.",
+      "They don't draw them like that any more.",
+      "I've always been fond of that one.",
+      "Look at that lettering. Go on, look.",
+      "It's even better inside.",
+      "That cover deserved a frame. It got a cardboard box.",
+      "It used to smell wonderful, too.",
+      "Lovely, isn't it? I'll be quiet.",
+      "Some of these have maps in. Actual maps."
+    ],
+    "pick": [
+      "May I suggest this one?",
+      "This one doesn't get out much.",
+      "Try this. You'll thank me.",
+      "One of my favourites. Don't tell the others.",
+      "I had a feeling about this one."
+    ],
+    "first": [
+      "Good, isn't it? I thought you'd like that one.",
+      "Now try blaming the controller.",
+      "Somebody opened one. What a day.",
+      "Back so soon? I've marked your page."
+    ],
+    "kept": [
+      "Page {page}. I'll keep it for you.",
+      "I've kept your place, on page {page}.",
+      "Safely back on the shelf.",
+      "It'll be right here. So will I."
+    ],
+    "returned": [
+      "Every page. They'd be so pleased.",
+      "Read in full, and returned in good order.",
+      "One down. I'm very proud of us."
+    ],
+    "again": [
+      "It holds up, doesn't it?",
+      "Better every time, that one."
+    ],
+    "opening": [
+      "Allow me to find your page.",
+      "Fetching it from the stacks.",
+      "Mind the staples. They're original.",
+      "Do wash your hands first."
+    ],
+    "first-time": [
+      "Only took you thirty years.",
+      "Before you blame the controller…",
+      "Page one. The best place to start.",
+      "Contrary to popular belief, this contains useful information.",
+      "Ah, an excellent choice. They all are.",
+      "You'll be amazed what the other buttons do."
+    ],
+    "welcome-back": [
+      "Page {page}. I kept your place.",
+      "Now, where were we? Page {page}. Obviously.",
+      "Back to page {page}. I didn't read ahead. Much.",
+      "I've been holding this page open the whole time."
+    ],
+    "read-again": [
+      "Reading it twice? We're going to get along.",
+      "A second reading. Now you're just showing off."
+    ],
+    "finished": [
+      "That concludes your required reading.",
+      "The end. You may now touch the controller.",
+      "Cover to cover! I'm not crying. It's the glue.",
+      "Finished. Go forth and press the right buttons."
+    ],
+    "marked": [
+      "A ribbon. The highest honour.",
+      "I'll guard it with my life.",
+      "Marked. Folding the corner was never an option.",
+      "Good choice. I'd have picked that one too."
+    ],
+    "pages": [
+      "Every page at once. Rather exciting.",
+      "Skipping ahead? I'll look the other way.",
+      "The controls are usually near the front. Just saying.",
+      "I'd start at page one, but I would say that."
+    ],
+    "sheet": [
+      "Adjust to taste. Some of us have reading glasses.",
+      "Comfortable? Good posture is half of reading.",
+      "Lighting matters. So does sitting up straight."
+    ],
+    "zoomed": [
+      "I've enlarged the text. We're not as young as we used to be.",
+      "Small print. The enemy of us all.",
+      "There. No more squinting.",
+      "Ah. So that's what it says."
+    ],
+    "ask-title": [
+      "Go on, test me.",
+      "A letter or two will do. I'm very good.",
+      "What are we looking for?"
+    ],
+    "ask-words": [
+      "Name a word. I'll name the page.",
+      "Try 'jump'. Everyone wants to know about jumping.",
+      "I'll check every page. It's no trouble. It's a joy."
+    ],
+    "reading": [
+      "Bear with me. They printed this in 1997.",
+      "Who chose this typeface?",
+      "I've had to put my proper glasses on.",
+      "I'm reading as fast as I can.",
+      "Some of these words are very small."
+    ],
+    "found": [
+      "Found it. Naturally.",
+      "Right where I left it.",
+      "I believe this is what you're after.",
+      "Too easy. Ask me a hard one."
+    ],
+    "not-found": [
+      "Are we sure that's how it's spelled?",
+      "It isn't in here. I would know.",
+      "Nothing. I looked twice, out of politeness."
+    ],
+    "pictures": [
+      "I'm afraid this one's all pictures.",
+      "I read every page. There was nothing to read."
+    ],
+    "missing": [
+      "No manual? And you played it anyway?",
+      "There is no manual. I need to sit down.",
+      "Somebody threw it away with the box. The box!"
+    ],
+    "damaged": [
+      "Someone has been very unkind to this one.",
+      "All the pages are stuck together.",
+      "I can't open it. I've tried asking nicely."
+    ],
+    "empty": [
+      "No manuals. Not one. I need a moment.",
+      "Empty shelves. That's very hard on a book."
+    ],
+    "error": [
+      "The library appears to be missing.",
+      "There were shelves here a moment ago."
+    ],
+    "arranging": [
+      "Arrange things how you like. I'll cope.",
+      "I've moved every one of these by hand, you know.",
+      "There is a correct order. I won't say which."
+    ],
+    "options": [
+      "You can ask me to be quiet. Librarians respect that.",
+      "This is where I keep the rest of it."
+    ],
+    "gone": [
+      "Clean slate. I've forgotten everything you ever read.",
+      "Your records are gone. Very discreet of me."
+    ],
+    "details": [
+      "eManuAL on the cover. AL to everyone else.",
+      "The small print. My favourite print.",
+      "Front matter. Everyone skips it. I never do."
+    ]
+  }
+}
