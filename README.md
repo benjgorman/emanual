@@ -63,9 +63,12 @@ filling your card. They share a look, a way of working and a sense of humour.
 |---|---|---|
 | The code, icons and lettering | [GPL-3.0](LICENSE) | Open source. Use it, change it and share it. If you share a changed version, share its source and [keep the credit](NOTICE) |
 | AL, his lines, the logo and the box art | [AL's licence](emanual/character/LICENSE.txt) | Not open source. Share them freely as part of eManuAL, changed versions included. Ask before using them for anything else |
+| Sideways Sid and Iron Meridian, two of the pretend manuals in the pictures | [Their own licence](dev/manuals/reserved/LICENSE.txt) | Not open source. Share the manuals unchanged with eManuAL. Ask before using the characters, stories or artwork for anything else |
 
-Everything under AL's licence is in `emanual/character`, `images` and the screenshots. eManuAL runs without
-them, so a project of your own can [leave AL out](CONTRIBUTING.md#making-something-else-from-it) and keep the rest.
+Everything under AL's licence is in `emanual/character`, `images` and the screenshots. The two manuals are in
+`dev/manuals/reserved`, and are not part of the app. eManuAL runs without any of them, so a project of your own can
+[leave them out](CONTRIBUTING.md#making-something-else-from-it) and keep the rest. The third manual, Oversteer, is under
+the GPL, and so is the NOVADISC 32, the console that never was.
 
 The DejaVu fonts have
 [their own licence](emanual/fonts/LICENSE_DEJAVU.txt). Pages are drawn by
@@ -73,4 +76,4 @@ The DejaVu fonts have
 read by [Tesseract](https://github.com/tesseract-ocr/tesseract), which is included under
 [the Apache License 2.0](emanual/tesseract/LICENSE_TESSERACT.txt).
 
-Not affiliated with KNULLI or Anbernic. Includes no games, manuals or BIOS files.
+Not affiliated with KNULLI or Anbernic. Includes no games, BIOS files or real manuals: the ones in the pictures are invented.

@@ -12,11 +12,13 @@ AL, text search.
     .venv/bin/python -m pytest -q            # about a minute; needs Poppler installed, and
                                              # Tesseract for one test
     .venv/bin/python dev/desktop.py          # interface with a pretend card
-                                             # --scenario single, empty or missing
+                                             # --scenario three, awkward, single, empty or missing
                                              # --root /path/to/card reads a real one
                                              # --pdf some.pdf opens one file
     .venv/bin/python dev/screenshots.py      # redraw docs/screenshots
     .venv/bin/python dev/art/build.py        # redraw the icons and the lettering, and AL if you have private/
+    .venv/bin/python dev/manuals/build.py    # redraw the manuals in the screenshots; needs Chrome. Two
+                                             # of the three also need private/
     .venv/bin/python dev/package.py          # build the release zip
     dev/ocr/build.sh                         # rebuild Tesseract for the handheld; needs Docker
 
@@ -52,7 +54,9 @@ Keys: arrows, A, B, X, Y, L and R for pages, - and = for zoom, S for Start, Tab 
 | `emanual/tesseract/` | Built by `dev/ocr/build.sh`: Tesseract for 64-bit ARM, its English model and their licences |
 | `emanual/art/` | The icons and lettering, built by `dev/art/build.py`. Change the drawings there, never the PNGs |
 | `emanual/character/`, `images/` | AL, the logo and the box art, under AL's licence and not the GPL. All but `lines.json` are built by `dev/art/build.py` |
-| `private/` | The scripts that draw them. Git ignores this folder, and it is never published or shipped |
+| `private/` | The scripts that draw them, and the manuals in `dev/manuals/reserved/`. Git ignores this folder, and it is never published or shipped |
+| `dev/manuals/` | Oversteer, one of the three invented manuals in the screenshots, and what draws it. Change the drawings, never the PDFs |
+| `dev/manuals/reserved/` | Sideways Sid and Iron Meridian, under their own licence and not the GPL |
 | `dev/` | Desktop mode, pretend card, invented covers and PDFs, screenshots, packaging. Never shipped |
 
 `platforms` to `worker` in that table must not import Pygame.
@@ -97,6 +101,10 @@ AL, his lines, the logo and the box art have their own licence, in `emanual/char
 apart: no drawing or line of his belongs in the code, and no code belongs in `emanual/character`. **Everything has
 to work with that folder and `images/` deleted**, so that a fork can leave him out. A test enforces it. Take
 changes to them only from Benjamin Gorman, or by written agreement.
+
+The same goes for Sideways Sid and Iron Meridian, whose licence is `dev/manuals/reserved/LICENSE.txt`. Their characters,
+stories, words and drawings stay in that folder and in `private/`. `dev/screenshots.py` has to work with the folder deleted.
+Oversteer and the NOVADISC 32 are GPL.
 
  Do not bring in code, artwork or manuals that the GPL does not allow:
 the pretend ones in `dev/` are all invented.

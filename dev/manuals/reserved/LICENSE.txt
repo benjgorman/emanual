@@ -1,0 +1,76 @@
+THE DEMONSTRATION MANUALS' LICENCE
+Version 1.0. Identifier: LicenseRef-eManuAL-Demonstration-Manuals
+
+Copyright (c) 2026 Benjamin Gorman, https://github.com/benjgorman
+
+In short: share these two manuals, unchanged, with eManuAL. Ask before you use the games in them for
+anything else. The terms themselves are below.
+
+
+1. What this covers
+
+The files in this folder, and the invented games that they describe, so far as Benjamin Gorman holds
+the rights in them:
+
+  - Sideways Sid: Sid, Baron von Brine and the other characters, the story, the places, the words, the
+    drawings and the renders
+  - Iron Meridian: the setting, the story, the characters, the enemies and other designs, the words, the
+    drawings and the renders
+  - both of these where they appear in pictures of eManuAL, such as those in docs/screenshots
+
+They were made with the help of AI. How far the law protects work made that way is not settled, and
+differs from country to country. This licence claims only the rights that the law gives.
+
+It does not cover the eManuAL program, the Oversteer manual or the NOVADISC 32, which is the console that
+all three games are for, with its controller, its logo and its markings. Those are under version 3 of the
+GNU General Public License, and nothing here limits that, even where they appear in these manuals.
+
+"eManuAL" means the app published at https://github.com/benjgorman/emanual.
+
+
+2. Sharing the manuals
+
+You may copy and share either manual or both, unchanged, together with eManuAL, its source code or its
+documentation, or with a version of any of these that has been changed. You may do this in any form, in
+any place and for any purpose, including a commercial one.
+
+You may open them in any program you like. You may also make changed copies of them for testing, if you
+do not share those copies.
+
+
+3. Showing them to people
+
+You may show the manuals in pictures, videos and streams of eManuAL, and in reviews, articles, guides
+and lessons about it, including ones that earn money.
+
+
+4. Everything else needs permission
+
+Please ask first, for example, if you would like to:
+
+  - use Sid, Iron Meridian or anything else from either game in a game, story, product or project
+  - put any of it on merchandise
+  - share either manual on its own, apart from eManuAL
+  - share a version of either manual that you have changed
+
+You can ask at https://github.com/benjgorman/emanual/issues.
+
+
+5. The small print
+
+Whenever you share the manuals, keep this file with them. Pictures of eManuAL that show them do not
+need it.
+
+These permissions are free, worldwide and for everyone. They last for as long as the rights do, and they
+cannot be withdrawn while you keep to these terms. If you break the terms, your permission ends. It comes
+back by itself if you put things right within 30 days of finding out. Anyone who received the manuals
+from you keeps their own permission for as long as they keep to the terms.
+
+The makers and the 1998 copyright notices printed in the manuals are part of the joke. No such companies
+or games existed. The notice at the top of this file is the real one.
+
+This licence gives no rights to use the names of the games as trade marks. Nothing here takes away
+anything that the law lets you do without permission.
+
+The manuals come as they are, without warranty of any kind. As far as the law allows, Benjamin Gorman is
+not liable for any loss or damage that comes from using them.

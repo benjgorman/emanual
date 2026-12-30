@@ -11,6 +11,8 @@ from __future__ import annotations
 import io
 import os
 import random
+import subprocess
+import tempfile
 import textwrap
 import zlib
 from pathlib import Path
@@ -219,10 +221,23 @@ def scanned(path: Path, name: str, count: int = 12, seed: int = 0, height: int =
     """spreads puts two pages in one picture, which is how many manuals were scanned. wrapped does that
     to the covers alone: the booklet was opened flat, so the back is on the left and the front on the right."""
     pygame.font.init()
-    pdf = Pdf()
     pages = chapters(name, count, seed)
     shots = [_photograph(name, heading, text, number, seed, height, page, scene)
              for number, (heading, text) in enumerate(pages)]
+    return _bound(path, shots, page[1], spreads, wrapped)
+
+
+def rescanned(path: Path, source: Path, spreads: bool = False, wrapped: bool = False) -> Path:
+    """The pages of a finished manual again, as somebody else might have scanned them. See scanned()."""
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(["pdftoppm", "-r", "200", "-png", str(source), f"{folder}/page"], check=True)
+        shots = [pygame.image.load(file) for file in sorted(Path(folder).glob("page*.png"))]
+    return _bound(path, shots, 340, spreads, wrapped)
+
+
+def _bound(path: Path, shots: list[pygame.Surface], tall: int, spreads: bool, wrapped: bool) -> Path:
+    """tall is the height of a page in points."""
+    pdf, height = Pdf(), shots[0].get_height()
     if spreads:
         pairs = [shots[:1]] + [shots[i:i + 2] for i in range(1, len(shots), 2)]
         shots = []
@@ -237,7 +252,7 @@ def scanned(path: Path, name: str, count: int = 12, seed: int = 0, height: int =
         shots[0].blit(back, (0, 0))
         shots[0].blit(front, (back.get_width(), 0))
     for shot in shots:
-        picture, (wide, tall) = _photo(pdf, shot), shot.get_size()
-        size = round(wide * page[1] / tall, 1), page[1]
+        picture = _photo(pdf, shot)
+        size = round(shot.get_width() * tall / height, 1), tall
         pdf.page(size, pdf.stream(f"q {size[0]} 0 0 {size[1]} 0 0 cm /I Do Q".encode()), f"/XObject << /I {picture} 0 R >>")
     return pdf.save(path)

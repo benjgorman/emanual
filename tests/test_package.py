@@ -107,6 +107,19 @@ def test_al_has_a_licence_of_his_own():
     assert "emanual/character/LICENSE.txt" in (ROOT / "README.md").read_text()
 
 
+def test_the_reserved_manuals_have_a_licence_of_their_own():
+    folder, rest = ROOT / "dev/manuals/reserved", [ROOT / "dev/manuals", ROOT / "emanual", ROOT / "tests"]
+    if folder.exists():                                     # another project has to leave them out
+        terms = (folder / "LICENSE.txt").read_text()
+        assert "LicenseRef-eManuAL-Demonstration-Manuals" in terms and "Copyright (c) 2026 Benjamin Gorman" in terms
+        for name in ("NOTICE", "README.md", "CONTRIBUTING.md"):
+            assert "dev/manuals/reserved/LICENSE.txt" in (ROOT / name).read_text()
+    stray = [path for place in rest for path in place.rglob("*") if folder not in path.parents
+             and path.name.lower().startswith(("sid", "iron"))]
+    assert not stray                                        # nothing of theirs belongs with the GPL's files
+    assert not any(ROOT / "dev" in path.parents for path in package.CONTENTS.values())
+
+
 def test_the_scripts_that_draw_al_stay_private():
     assert "private/" in (ROOT / ".gitignore").read_text().splitlines()
     assert not any("private" in path.relative_to(ROOT).parts for path in package.CONTENTS.values())

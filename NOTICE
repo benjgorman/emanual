@@ -21,6 +21,13 @@ anything else needs permission. The files are the ones in:
 
 The program runs without those files. CONTRIBUTING.md in the source says how to leave them out.
 
+Two of the pretend game manuals in the source, Sideways Sid and Iron Meridian, are not under the GNU
+General Public License either. Their characters, stories and artwork have a licence of their own, in
+dev/manuals/reserved/LICENSE.txt at https://github.com/benjgorman/emanual. You may share the manuals
+unchanged alongside eManuAL. Using what is in them for anything else needs permission. They are not part
+of the program, and pictures of eManuAL are the only place where a release shows them. The third
+manual, Oversteer, and the NOVADISC 32 that all three are for are under the same licence as the program.
+
 The fonts in emanual/fonts have their own licence, in the same folder.
 
 eManuAL draws pages with Poppler (GPL-2.0-or-later, https://poppler.freedesktop.org), which the

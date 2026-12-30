@@ -22,16 +22,23 @@ use AL elsewhere one day. That covers everything in `emanual/character` and `ima
 Suggestions for AL are welcome in an issue. Please don't send new drawings or lines as a pull request
 unless you have agreed it with Benjamin first, in writing, because it has to be clear who holds the rights.
 
+## Sideways Sid and Iron Meridian
+
+These two pretend manuals, in `dev/manuals/reserved`, have
+[their own licence](dev/manuals/reserved/LICENSE.txt) too, in case they become real games one day. The same
+goes for them: ideas are welcome in an issue, but please agree any drawings or words with Benjamin first, in
+writing. Oversteer and the NOVADISC 32 are under the GPL, so go ahead.
+
 ## Sharing a changed eManuAL
 
 Go ahead. AL can stay if it is still an app for reading game manuals, you say clearly that you have
-changed it, and he is left as he is. Share your source, and keep the credits in [NOTICE](NOTICE).
+changed it, and he is left as he is. So can the two manuals, unchanged. Share your source, and keep the credits in [NOTICE](NOTICE).
 
 ## Making something else from it
 
-The code is yours to build on, but AL and the logo have to stay behind:
+The code is yours to build on, but AL, the logo and two of the pretend manuals have to stay behind:
 
-1. Delete `emanual/character`, `images` and `docs/screenshots`.
+1. Delete `emanual/character`, `images`, `dev/manuals/reserved` and `docs/screenshots`.
 2. Change `NAME` and `HOME_PAGE` in `emanual/__init__.py`, and the name wherever else it appears.
 3. Keep `NOTICE`, and add that your version comes without AL.
 4. Run `dev/screenshots.py` for new pictures. The first one is also used in the handheld's menu.

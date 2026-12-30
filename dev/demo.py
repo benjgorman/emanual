@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only (additional terms: see NOTICE. AL and his artwork are licensed separately)
 """Builds a pretend KNULLI card so eManuAL can be tried without a handheld.
 
-Every name is invented, no file contains any game data, and the manuals are written by makepdf.py.
+Every name is invented and no file contains any game data. The three manuals in the screenshots are in manuals/.
+The rest are written by makepdf.py, to fill the shelves for the tests.
 """
 
 from __future__ import annotations
@@ -24,7 +25,9 @@ import pygame
 from emanual.platforms import KNULLI, Platform
 
 MARKER = ".manual-demo"
-SCENARIOS = ("full", "single", "empty", "missing")
+SCENARIOS = ("full", "three", "awkward", "single", "empty", "missing")
+MANUALS = Path(__file__).resolve().parent / "manuals"
+RESERVED = MANUALS / "reserved"               # these have a licence of their own, so another project has to leave them out
 SYSTEMS = {"snes": "sfc", "megadrive": "md", "gba": "gba", "psx": "chd", "gb": "gb", "nes": "nes", "n64": "z64",
            "gamegear": "gg"}
 FIRST = ("Amber Azure Brass Cobalt Copper Crimson Crystal Ember Gilded Hollow Iron Ivory Jade Lunar Mystic Neon "
@@ -32,7 +35,15 @@ FIRST = ("Amber Azure Brass Cobalt Copper Crimson Crystal Ember Gilded Hollow Ir
 SECOND = ("Arena Armada Bastion Brigade Caverns Circuit Citadel Corsair Drifter Dungeon Falcon Frontier Garden "
           "Harbour Knights Labyrinth Lagoon Legend Monarch Odyssey Outpost Quest Racer Raiders Saga Skies").split()
 
-# system, name, region, kind of manual, pages, cover. The first few are made with care, for the screenshots.
+# The ones that were made with care: system, name, region, and what has been done to the manual.
+SCAN, RACER, WORDY = ("Iron Meridian", "Oversteer", "Sideways Sid") if RESERVED.exists() else \
+    ("Compass Cove", "Oversteer", "Velvet Odyssey")
+SEQUEL = f"{WORDY} 2"
+THREE = [("psx", name, "(Europe)", "finished") for name in (SCAN, RACER, WORDY)]
+AWKWARD = [("psx", SCAN, "(Europe)", "paired"), ("psx", RACER, "(Europe)", "unfolded"),
+           ("psx", WORDY, "(Europe)", "damaged"), ("psx", SEQUEL, "(Europe)", "")]
+
+# system, name, region, kind of manual, pages, cover.
 STARS = [
     ("snes", "Lanterns of Saltmarsh", "(USA)", "scan", 28, "lighthouse"),
     ("snes", "The Clockwork Orchard", "(Europe)", "text", 36, "orchard"),
@@ -64,6 +75,19 @@ def manual(path: Path, name: str, kind: str, pages: int, seed: int, system: str 
         makepdf.scanned(path, name, pages, seed, round(page[1] * 2.45), kind == "spread", page, scene, kind == "wrapped")
 
 
+def finished(path: Path, name: str, kind: str) -> None:
+    """One of the three, or a copy of it that somebody scanned in a less convenient way."""
+    source = (MANUALS if name == RACER else RESERVED) / f"{name}.pdf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not source.exists():                     # a plainer one takes its place
+        source = path.with_suffix(".plain")
+        manual(source, name, "scan" if name == SCAN else "text", 8, 0, "psx")
+    if kind == "finished":
+        shutil.copyfile(source, path)
+    else:
+        makepdf.rescanned(path, source, spreads=kind == "paired", wrapped=kind == "unfolded")
+
+
 def build(scenario: str = "full", where: str | None = None, extras: int = 40) -> Platform:
     """Create the pretend card, replacing the last one, and describe it as a platform."""
     base = Path(where or tempfile.gettempdir()) / f"manual-demo-{scenario}"
@@ -80,20 +104,24 @@ def build(scenario: str = "full", where: str | None = None, extras: int = 40) ->
             (card / "roms" / system).mkdir(parents=True)
     rnd, lists = random.Random(86), {system: "" for system in SYSTEMS}
 
-    def game(system: str, name: str, region: str, kind: str, pages: int, scene: str, seed: int) -> None:
+    def game(system: str, name: str, region: str, kind: str, pages: int = 0, scene: str = "", seed: int = 0) -> None:
         file, home = f"{name} {region}", card / "roms" / system
         (home / f"{file}.{SYSTEMS[system]}").write_bytes(b"not a game")
         entry = f"<path>./{escape(file)}.{SYSTEMS[system]}</path><name>{escape(name)}</name>"
         if kind:
-            manual(home / "manuals" / f"{file}-manual.pdf", name, kind, pages, seed, system, scene)
+            path = home / "manuals" / f"{file}-manual.pdf"
+            if kind in ("finished", "paired", "unfolded"):
+                finished(path, name, kind)
+            else:
+                manual(path, name, kind, pages, seed, system, scene)
             entry += f"<manual>./manuals/{escape(file)}-manual.pdf</manual>"
         lists[system] += f"<game>{entry}</game>\n"
 
-    if scenario in ("full", "single"):
-        stars = STARS if scenario == "full" else STARS[4:5]
-        for seed, star in enumerate(stars):
-            game(*star, seed)
+    for star in {"three": THREE, "awkward": AWKWARD, "single": THREE[-1:]}.get(scenario, ()):
+        game(*star)
     if scenario == "full":
+        for seed, star in enumerate(STARS):
+            game(*star, seed)
         names = [f"{a} {b}" for a in FIRST for b in SECOND]
         rnd.shuffle(names)
         for seed in range(extras):
