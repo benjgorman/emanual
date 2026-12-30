@@ -16,7 +16,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame
 
 FONTS = Path(__file__).resolve().parent.parent / "emanual" / "fonts"
-SHAPES = {"psx": 1.0, "gb": 1.0, "gamegear": 1.04, "gba": 1.24, "snes": 0.72, "megadrive": 0.7, "nes": 0.75,
+SHAPES = {"psx": 1.0, "novadisc": 1.0, "gb": 1.0, "gamegear": 1.04, "gba": 1.24, "snes": 0.72, "megadrive": 0.7, "nes": 0.75,
           "n64": 0.68}                          # width for a height of one
 
 # dark, main, second, light, spark

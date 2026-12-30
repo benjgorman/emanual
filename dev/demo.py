@@ -35,13 +35,18 @@ FIRST = ("Amber Azure Brass Cobalt Copper Crimson Crystal Ember Gilded Hollow Ir
 SECOND = ("Arena Armada Bastion Brigade Caverns Circuit Citadel Corsair Drifter Dungeon Falcon Frontier Garden "
           "Harbour Knights Labyrinth Lagoon Legend Monarch Odyssey Outpost Quest Racer Raiders Saga Skies").split()
 
+# The console that the ones in manuals/ are for. No firmware knows it, so the card comes with a list that does.
+CONSOLE = "novadisc"
+LIST = ("<systemList><system><fullname>Novadisc 32</fullname><path>/userdata/roms/novadisc</path>"
+        "<extension>.chd</extension></system></systemList>\n")
+
 # The ones that were made with care: system, name, region, and what has been done to the manual.
 SCAN, RACER, WORDY = ("Iron Meridian", "Oversteer", "Sideways Sid") if RESERVED.exists() else \
     ("Compass Cove", "Oversteer", "Velvet Odyssey")
 SEQUEL = f"{WORDY} 2"
-THREE = [("psx", name, "(Europe)", "finished") for name in (SCAN, RACER, WORDY)]
-AWKWARD = [("psx", SCAN, "(Europe)", "paired"), ("psx", RACER, "(Europe)", "unfolded"),
-           ("psx", WORDY, "(Europe)", "damaged"), ("psx", SEQUEL, "(Europe)", "")]
+THREE = [(CONSOLE, name, "(Europe)", "finished") for name in (SCAN, RACER, WORDY)]
+AWKWARD = [(CONSOLE, SCAN, "(Europe)", "paired"), (CONSOLE, RACER, "(Europe)", "unfolded"),
+           (CONSOLE, WORDY, "(Europe)", "damaged"), (CONSOLE, SEQUEL, "(Europe)", "")]
 
 # system, name, region, kind of manual, pages, cover.
 STARS = [
@@ -81,7 +86,7 @@ def finished(path: Path, name: str, kind: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not source.exists():                     # a plainer one takes its place
         source = path.with_suffix(".plain")
-        manual(source, name, "scan" if name == SCAN else "text", 8, 0, "psx")
+        manual(source, name, "scan" if name == SCAN else "text", 8, 0, CONSOLE)
     if kind == "finished":
         shutil.copyfile(source, path)
     else:
@@ -99,15 +104,19 @@ def build(scenario: str = "full", where: str | None = None, extras: int = 40) ->
     (base / MARKER).touch()
     card = base / "userdata"
     pygame.font.init()
+    known, kinds = base / "es_systems.cfg", SYSTEMS
+    if scenario != "full":
+        known.write_text(LIST)
+        kinds = {**SYSTEMS, CONSOLE: "chd"}
     if scenario != "missing":
-        for system in (*SYSTEMS, "tools"):
+        for system in (*kinds, "tools"):
             (card / "roms" / system).mkdir(parents=True)
-    rnd, lists = random.Random(86), {system: "" for system in SYSTEMS}
+    rnd, lists = random.Random(86), {system: "" for system in kinds}
 
     def game(system: str, name: str, region: str, kind: str, pages: int = 0, scene: str = "", seed: int = 0) -> None:
         file, home = f"{name} {region}", card / "roms" / system
-        (home / f"{file}.{SYSTEMS[system]}").write_bytes(b"not a game")
-        entry = f"<path>./{escape(file)}.{SYSTEMS[system]}</path><name>{escape(name)}</name>"
+        (home / f"{file}.{kinds[system]}").write_bytes(b"not a game")
+        entry = f"<path>./{escape(file)}.{kinds[system]}</path><name>{escape(name)}</name>"
         if kind:
             path = home / "manuals" / f"{file}-manual.pdf"
             if kind in ("finished", "paired", "unfolded"):
@@ -134,5 +143,5 @@ def build(scenario: str = "full", where: str | None = None, extras: int = 40) ->
         for system, entries in lists.items():
             if entries:
                 (card / "roms" / system / "gamelist.xml").write_text(f"<gameList>\n{entries}</gameList>\n")
-    return replace(KNULLI, root=str(card), es_systems=(), es_input=(), pad={}, fullscreen=False,
+    return replace(KNULLI, root=str(card), es_systems=(str(known),), es_input=(), pad={}, fullscreen=False,
                    home=str(base / "config"))
