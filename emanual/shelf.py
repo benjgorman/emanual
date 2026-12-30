@@ -11,12 +11,12 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from . import __version__, al, pad
-from .layouts import BOTTOM, LAYOUTS, TOP, Layout
+from .layouts import LAYOUTS, TOP, Layout
 from .library import Game, initial
 from .prefs import LAYOUTS as LOOKS, ORDERS, Place
 from .reader import Reader
 from .screens import About, Drawer, Opening, Screen
-from .ui import DIM, LAVENDER, LINE, MARGIN, SMALL, TEXT, WIDTH, Canvas, count_text
+from .ui import DIM, HEIGHT, LAVENDER, LINE, MARGIN, SMALL, TEXT, WIDTH, Canvas, count_text
 
 if TYPE_CHECKING:
     from .app import App
@@ -38,6 +38,7 @@ class Shelf(Screen):
         self.cursor = 0
         self.kept: Game | None = None                                   # the last one anybody chose
         self.look = look
+        self.wide, self.tall = WIDTH, HEIGHT
         self.layout: Layout = LAYOUTS[look](self)
         self.now = 0
         self.seen = -1
@@ -77,8 +78,16 @@ class Shelf(Screen):
         self.wanted = None
         if self.look != app.prefs.layout:
             self.look = app.prefs.layout
-            self.layout = LAYOUTS[self.look](self)
+            self.layout = LAYOUTS[self.look](self, self.wide, self.tall)
         self.stand_at(chosen)
+
+    def resize(self, canvas: Canvas) -> None:
+        """The shelf is always level, whichever way up a manual in front of it is."""
+        if canvas.level != (self.wide, self.tall):
+            self.wide, self.tall = canvas.level
+            self.layout.fit(self.wide, self.tall)
+            self.stand_at(self.game)
+        self.wanted = None                      # even at the same size, covers may need more pixels
 
     @staticmethod
     def _arranged(games: list[Game], recent: list[Game], app: App) -> list[Game]:
@@ -167,7 +176,7 @@ class Shelf(Screen):
 
     def say(self, app: App, situation: str, **facts: str) -> None:
         """A remark, for as long as it takes to read. Then he goes back to minding the shelf."""
-        room = 476 - app.canvas.heading_width(self.title) if self.title else 490   # what _draw_top leaves him
+        room = self.wide - (164 + app.canvas.heading_width(self.title) if self.title else 150)      # as in _draw_top
         line = app.script.line(situation, lambda text: app.canvas.width(text, SMALL) <= room, **facts)
         self.line = line if app.prefs.chatty and app.canvas.present else ""
         self.move = al.SITTING.get(situation, "sit")
@@ -274,10 +283,10 @@ class Shelf(Screen):
             canvas.wall()
         else:
             canvas.backdrop(quiet=self.look == "list")
-        canvas.surface.set_clip((0, TOP, WIDTH, BOTTOM - TOP - self.layout.spare))
+        canvas.clip((0, TOP, self.wide, self.layout.bottom - TOP - self.layout.spare))
         if self.games or self.look == LOOKS[0]:         # an empty bookcase is still a bookcase
             self.layout.draw(canvas, app)
-        canvas.surface.set_clip(None)
+        canvas.clip()
         self._draw_top(canvas)
         self._draw_label(canvas, app)
         leave = "Back" if self.found or self.place else "Exit"
@@ -288,11 +297,11 @@ class Shelf(Screen):
 
     def _draw_top(self, canvas: Canvas) -> None:
         """The top of the bookcase, with the name of the collection, and AL sitting on it."""
-        canvas.box((0, TOP - 6, WIDTH, 2), LAVENDER)
-        canvas.box((0, TOP - 4, WIDTH, 4), LINE)
-        room = WIDTH - 100 if canvas.present else WIDTH - MARGIN
+        canvas.box((0, TOP - 6, self.wide, 2), LAVENDER)
+        canvas.box((0, TOP - 4, self.wide, 4), LINE)
+        room = self.wide - 100 if canvas.present else self.wide - MARGIN
         if canvas.present:
-            canvas.halo(594, 30, 150, 96)
+            canvas.halo(self.wide - 46, 30, 150, 96)
         if self.line:
             wide = canvas.width(self.line, SMALL) + 24
             canvas.bubble(self.line, (room - 8 - wide, 14, wide, 28), "right")
@@ -301,33 +310,33 @@ class Shelf(Screen):
             canvas.heading(self.title, MARGIN, 28, room - MARGIN)
         elif room >= 180:                       # or he is in the middle of a long sentence
             canvas.name(MARGIN, 28)
-        canvas.al(self.move, 594, TOP - 6, 2, seated=True)
+        canvas.al(self.move, self.wide - 46, TOP - 6, 2, seated=True)
 
     def _draw_label(self, canvas: Canvas, app: App) -> None:
         """Like the card beside a picture: what it is, and what it was for. The shoulder buttons are on
         either side of it: one pair changes what is on show, the other moves along it."""
-        middle, high, low = WIDTH // 2, BOTTOM + 8, BOTTOM + 25
+        middle, high, low = self.wide // 2, self.layout.bottom + 8, self.layout.bottom + 25
         if self.games:
             line = (high + low) // 2
             words = "Change", "system" if self.by_system and not self.found else "shelf"
             left = 14 + canvas.button("L1 R1", 14, line) + 7
             canvas.text(words[0], left, high, SMALL, TEXT), canvas.text(words[1], left, low, SMALL, TEXT)
             words = ("Next", "letter") if self.lettered(app) else ("Skip", "a few")
-            left = WIDTH - 14 - max(canvas.width(word, SMALL) for word in words)
+            left = self.wide - 14 - max(canvas.width(word, SMALL) for word in words)
             canvas.text(words[0], left, high, SMALL, TEXT), canvas.text(words[1], left, low, SMALL, TEXT)
             canvas.button("L2 R2", left - 7, line, right=True)
         if self.look == "list" and self.game:   # its name is in the list already
             canvas.text("Order", middle, high, SMALL, DIM, centre=True)
             canvas.text(ARRANGED[app.prefs.order], middle, low, SMALL, TEXT, centre=True)
         elif self.game:
-            canvas.heading(self.game.name, middle, high, 328, centre=True)
+            canvas.heading(self.game.name, middle, high, self.wide - 312, centre=True)
             self._draw_details(canvas, app, middle, low)
 
     def _draw_details(self, canvas: Canvas, app: App, middle: int, y: int) -> None:
         """The system, then what the ribbon is for: the page A goes back to, or else the bookmarks."""
         note = next((text.partition(" of ")[0] for text, ribbon in self.progress(app, self.game) if ribbon), "")
         beside = canvas.width(note, SMALL) + 34 if note else 0
-        system = canvas.fit(app.system_name(self.game.system), 328 - beside, SMALL)
+        system = canvas.fit(app.system_name(self.game.system), self.wide - 312 - beside, SMALL)
         x = middle - (canvas.width(system, SMALL) + beside) // 2
         x += canvas.text(system, x, y, SMALL, DIM)
         if note:

@@ -9,12 +9,13 @@ AL, text search.
 ## Commands
 
     python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-    .venv/bin/python -m pytest -q            # about a minute; needs Poppler installed, and
+    .venv/bin/python -m pytest -q            # about two minutes; needs Poppler installed, and
                                              # Tesseract for one test
     .venv/bin/python dev/desktop.py          # interface with a pretend card
                                              # --scenario three, awkward, single, empty or missing
                                              # --root /path/to/card reads a real one
                                              # --pdf some.pdf opens one file
+                                             # --size 1280x720 for a television, or another handheld
     .venv/bin/python dev/screenshots.py      # redraw docs/screenshots
     .venv/bin/python dev/art/build.py        # redraw the icons and the lettering, and AL if you have private/
     .venv/bin/python dev/manuals/build.py    # redraw the manuals in the screenshots; needs Chrome. Two
@@ -82,6 +83,9 @@ Keys: arrows, A, B, X, Y, L and R for pages, - and = for zoom, S for Start, Tab 
   with reduced motion too, only slower.
 - **Everything that can open over a page also fits upright.** Use the canvas's own `wide`, `tall`, `head` and `foot`
   there, never `WIDTH` or `HEIGHT`.
+- **Everything fits every screen in `demo.SCREENS`.** Lay things out in the canvas's measurements and draw through its
+  methods, which use the real pixels. A page or a cover is made at the size it is shown, never enlarged: use `at`,
+  `spot` and `put` for one. Tests draw every screen at each size.
 - **Leave the page alone while someone is reading.** What a button shows goes away by itself, and scrolling
   clears the controls at once. A test enforces it.
 - **AL can be hidden.** Every screen has to work without him: draw him only through `Canvas.al` and `bubble`.

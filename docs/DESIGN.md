@@ -85,6 +85,30 @@ opens over a page is laid out again for 480 by 640: the header, the footer and A
 and the overview has four pages across instead of five. The D-pad turns with the picture. Only reading turns, because
 the collection is made of rows.
 
+## Other screens
+
+Everything is measured as if the screen were at least 640 by 480, and drawn with all the pixels there really are.
+`ui.enlargement` says how many of those there are to one of ours. It goes up in halves, because the drawings are made
+of squares of two pixels: at one and a half they become three, and stay sharp.
+
+| Screen | Measured as | Pixels to one of ours | On the bookshelf |
+|---|---|---|---|
+| 640 × 480 | 640 × 480 | 1 | 2 shelves of 4 |
+| 720 × 480 | 720 × 480 | 1 | 2 shelves of 5 |
+| 720 × 720 | 720 × 720 | 1 | 3 shelves of 4, a little larger |
+| 1024 × 768 | 683 × 512 | 1.5 | 2 shelves of 4, a little larger |
+| 1280 × 720, and any handheld on a television | 853 × 480 | 1.5 | 2 shelves of 6 |
+
+- **Covers are never enlarged.** Each is made at the size it is shown, from the copy on the card, which is larger than
+  any of these screens needs. Pages are drawn by Poppler at the width of the screen.
+- **A few more covers, not as many as would fit.** Six on a row keeps tall covers as big on a television as four did,
+  with less room between them. Square ones are a tenth smaller.
+- A taller screen has more rows, and larger covers in Cover Flow. AL and his bubble stay together in the middle.
+
+| 1280 × 720 | 720 × 720 |
+|---|---|
+| ![The shelf on a television](screenshots/shelf-1280x720.png) | ![The shelf on a square screen](screenshots/shelf-720x720.png) |
+
 ## Searching a scan
 
 There is no separate step for reading a scan, nothing to set up and nothing to manage. AL starts by himself when a

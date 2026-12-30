@@ -18,7 +18,7 @@ import emanual
 from emanual import al, fold, layouts, ocr, pad, reader, screens, shelf, sprites, ui, window
 from emanual import app as app_module
 from emanual.pad import Pad, find_mapping
-from emanual.gallery import FLOW, LARGE, ROOM, SMALL, TINY, stand
+from emanual.gallery import FLOW, LARGE, SMALL, TINY, stand
 from emanual.platforms import H700_PAD
 from emanual.prefs import Place, Prefs
 from emanual.ui import Canvas, printable
@@ -37,7 +37,7 @@ def event(kind, **values):
 
 # Finding something to read ----------------------------------------------------------------------------------
 
-def test_every_screen_can_be_reached_and_drawn_without_touching_the_card(pretend, pilot):
+def test_every_screen_can_be_reached_and_drawn_without_touching_the_card(pretend, any_screen, pilot):
     before, seen, write = snapshot(pretend.root), set(), pilot.app.canvas.text
 
     def within_the_screen(text, x, y, *rest, right=False, centre=False, **style):
@@ -210,22 +210,37 @@ def test_a_spoiled_cover_is_made_again(pilot):
     again.app.close()
 
 
+@pytest.mark.parametrize("screen", demo.SCREENS)
 @pytest.mark.parametrize("size", [(300, 420), (420, 420), (420, 300), (420, 210), (100, 420), (1, 420)])
-def test_covers_keep_their_shape_and_fit_the_shelf(size):
-    room = {SMALL: (layouts.Bookcase.CELL - 12, layouts.Bookcase.FLOOR - layouts.Bookcase.LIFT),
-            TINY: (68, layouts.Catalogue.ROW - 6),
-            FLOW: (layouts.CoverFlow.GAP * 2 - 100, layouts.CoverFlow.GROUND - layouts.TOP - 10)}
-    for kind in ROOM:
-        wide, tall = stand(size, kind)
+def test_covers_keep_their_shape_and_fit_the_shelf(size, screen):
+    canvas = Canvas()
+    canvas.resize(*demo.screen(screen))
+    case, rows, flow = (look(None, canvas.wide, canvas.tall) for look in layouts.LAYOUTS.values())
+    room = {SMALL: (case.cell - 12, case.floor - case.LIFT), TINY: (68, rows.row - 6),
+            FLOW: (flow.gap * 2 - 100, flow.ground - layouts.TOP - 10)}
+    rooms = layouts.rooms(canvas.wide, canvas.tall)
+    for kind in room:
+        wide, tall = stand(size, rooms[kind])
         assert wide <= room[kind][0] and tall <= room[kind][1]
         assert wide / tall == pytest.approx(size[0] / size[1], rel=0.04) or size[0] == 1
     if 0.6 < size[0] / size[1] < 1.6:           # booklets of any ordinary shape are about as big as each other
-        wide, tall = stand(size)
-        assert 13_000 < wide * tall < 20_000
+        wide, tall = stand(size, rooms[SMALL])
+        assert 10_000 < wide * tall < 26_000
+
+
+def test_how_many_covers_there_are_on_a_row():
+    """A few more on a television, but not too many: they still have to be nice to look at."""
+    seen = {}
+    for screen in demo.SCREENS:
+        canvas = Canvas()
+        canvas.resize(*demo.screen(screen))
+        case = layouts.Bookcase(None, canvas.wide, canvas.tall)
+        seen[screen] = case.columns, case.deep
+    assert seen == {"640x480": (4, 2), "720x480": (5, 2), "720x720": (4, 3), "1024x768": (4, 2), "1280x720": (6, 2)}
 
 
 @pytest.mark.parametrize("look", shelf.LOOKS)
-def test_the_chosen_manual_is_always_in_view(pilot, look):
+def test_the_chosen_manual_is_always_in_view(any_screen, pilot, look):
     top, count = pilot.top, len(pilot.top.games)
     pilot.app.prefs.layout = look
     top.stock(pilot.app)
@@ -233,9 +248,9 @@ def test_the_chosen_manual_is_always_in_view(pilot, look):
                    pad.PAGE_DOWN, pad.PAGE_UP, *[pad.UP] * 24):
         pilot.press(action).run(700).wait()
         rect = top.layout.rect(top.cursor, pilot.app)
-        assert 0 <= top.cursor < count and layouts.TOP <= rect.top and rect.bottom <= layouts.BOTTOM
-        assert 0 <= rect.left and rect.right <= 640
-    assert top.cursor < layouts.Bookcase.COLUMNS
+        assert 0 <= top.cursor < count and layouts.TOP <= rect.top and rect.bottom <= top.layout.bottom
+        assert 0 <= rect.left and rect.right <= pilot.app.canvas.wide
+    assert top.cursor < layouts.Bookcase(None, *pilot.app.canvas.level).columns
 
 
 def test_collections_go_round_and_keep_the_manual_you_were_looking_at(pilot):
@@ -475,13 +490,13 @@ def test_the_shelf_can_be_arranged_four_ways(pilot):
     systems = [s.folder for s in pilot.app.library.shelves if s.games]
     assert prefs.order == "system" and top.game is titles[7]
     assert top.games == [game for folder in systems for game in titles if game.system == folder]
-    assert all(len({top.games[place].system for place in row}) == 1 and len(row) <= case.COLUMNS for row in case.rows)
+    assert all(len({top.games[place].system for place in row}) == 1 and len(row) <= case.columns for row in case.rows)
     assert [place for row in case.rows for place in row] == list(range(len(titles)))
     top.stand_at(top.games[0])
     seen = [top.game.system for _ in systems if pilot.press(pad.PAGE_DOWN)]
     assert seen == [*systems[1:], systems[0]] and top.title == top.names[systems[0]]
     row = case.spots[pilot.press(pad.PAGE_DOWN, pad.PAGE_DOWN).run(900).top.cursor][0]
-    assert case.y == row * case.PITCH           # nothing of the one before is left above it
+    assert case.y == row * case.pitch           # nothing of the one before is left above it
     pilot.press(pad.PAGE_UP, pad.PAGE_UP)
     assert pilot.press(pad.PAGE_UP).top.game.system == systems[-1]
 
@@ -807,6 +822,93 @@ def test_reduced_motion_moves_pages_without_gliding(pilot):
     pilot.app.prefs.calm = True
     pilot.read("The Clockwork Orchard").press(pad.PAGE_DOWN).run(16)
     assert pilot.top.view.page == 1 and not pilot.top.view.moving
+
+
+# Other screens --------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("screen, zoom, canvas", [
+    ((640, 480), 1, (640, 480)), ((720, 480), 1, (720, 480)), ((720, 720), 1, (720, 720)), ((800, 480), 1, (800, 480)),
+    ((1024, 768), 1.5, (683, 512)), ((1280, 720), 1.5, (853, 480)), ((1920, 1080), 2, (960, 540)), ((320, 240), 1, (640, 480))])
+def test_everything_is_drawn_with_all_the_pixels_there_are(screen, zoom, canvas):
+    drawn = Canvas()
+    drawn.resize(*screen)
+    assert (drawn.zoom, drawn.level) == (zoom, canvas) and drawn.unit == 2 * zoom
+    assert drawn.surface.get_size() == (screen if screen[0] >= 640 else (640, 480))
+    drawn.turn("left")
+    assert (drawn.wide, drawn.tall) == canvas[::-1] and drawn.level == canvas
+    assert drawn.surface.get_size() == (screen[::-1] if screen[0] >= 640 else (480, 640))
+
+
+def test_no_part_of_a_screen_is_left_black(any_screen, pilot):
+    wide, tall = any_screen.get_size()
+    any_screen.fill((255, 0, 255))
+    pilot.app.draw(any_screen, pilot.now)
+    edges = [(x, y) for x in (0, wide // 2, wide - 1) for y in (0, tall // 2, tall - 1)]
+    assert not {tuple(any_screen.get_at(spot))[:3] for spot in edges} & {(0, 0, 0), (255, 0, 255)}
+
+
+@pytest.mark.parametrize("look, size", [*zip(shelf.LOOKS, (SMALL, TINY, FLOW))])
+def test_covers_and_pages_are_never_enlarged(any_screen, pilot, look, size):
+    """This is what made them blurred on a television."""
+    app, game = pilot.app, pilot.game("The Clockwork Orchard")
+    app.prefs.layout = look
+    pilot.top.stock(app)
+    pilot.top.stand_at(game)
+    cover = pilot.wait().app.gallery.get(game, size)
+    pixels = cover.size if size == FLOW else cover.get_size()
+    room = stand(pixels, app.gallery._rooms[size])
+    assert pixels == pytest.approx([side * app.canvas.zoom for side in room], abs=2)
+    kept = pygame.image.load(app.prefs._cover(game.key, game.stamp)).get_size()
+    assert pixels[0] <= kept[0] and pixels[1] <= kept[1]
+    view = pilot.press(pad.SELECT).wait().top.view
+    page, _, _, wide, tall = view.visible()[0]
+    assert wide == any_screen.get_width() and pilot.top.book.picture(page, wide, tall).get_size() == (wide, tall)
+
+
+def test_a_television_can_be_plugged_in_at_any_moment(pilot):
+    app, shelf_ = pilot.app, pilot.top
+    chosen = pilot.press(*[pad.DOWN] * 3, pad.RIGHT).run(600).wait().top.game
+
+    def plug(*size):
+        pilot.window = pygame.display.set_mode(size)
+        pilot.wait()
+        assert app.canvas.screen == size and app.gallery._zoom == app.canvas.zoom
+    try:
+        plug(1280, 720)
+        assert shelf_.game is chosen and shelf_.layout.columns == 6
+        rect = shelf_.layout.rect(shelf_.cursor, app)
+        assert layouts.TOP <= rect.top and rect.bottom <= shelf_.layout.bottom
+        pilot.read("The Clockwork Orchard").press(pad.PAGE_DOWN, pad.PAGE_DOWN).run(600).wait()
+        page = pilot.top.view.page
+        plug(640, 480)
+        assert pilot.top.view.page == page and (pilot.top.view.wide, pilot.top.view.tall) == (640, 480)
+        pilot.press(pad.ARRANGE, pad.DOWN, pad.RIGHT)           # and with the handheld held upright
+        plug(1280, 720)
+        assert app.canvas.turned == "left" and (shelf_.wide, shelf_.tall) == app.canvas.level == (853, 480)
+        view = pilot.top.reader.view
+        assert view.page == page and (view.wide, view.tall) == (720, 1280)
+        pilot.press(pad.BACK).app.push(screens.About(app))
+        plug(640, 480)
+        assert pilot.home().top.layout.columns == 4 and not app.canvas.turned
+        app.read(chosen)                        # its cover has only just left the shelf
+        pilot.run(16)
+        plug(720, 720)
+        assert pilot.top.view.wide == 720
+    finally:
+        pygame.display.set_mode((640, 480))
+
+
+def test_als_feet_never_cover_what_the_buttons_do(any_screen, pilot):
+    pilot.read("The Clockwork Orchard").press(pad.START)
+    canvas, labels, write = pilot.app.canvas, [], pilot.app.canvas.text
+
+    def remember(text, x, y, *rest, **style):
+        labels.append((x, y, write(text, x, y, *rest, **style)))
+        return labels[-1][2]
+    canvas.text = remember
+    pilot.picture()
+    left, ground = canvas.cast[1] / canvas.zoom, canvas.tall - canvas.foot - 32
+    assert not [1 for x, y, wide in labels if ground < y < ground + 30 and x + wide > left]
 
 
 # Held upright ---------------------------------------------------------------------------------------------------

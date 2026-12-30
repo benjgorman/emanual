@@ -38,7 +38,7 @@ class Loader:
     def __init__(self, make: Callable[[Any, Job], tuple[Any, int]], budget: int, threads: int = 1):
         """make(key, job) returns (result, cost). A result of None means it could not be made."""
         self._make = make
-        self._budget = budget
+        self.budget = budget
         self._lock = threading.Condition()
         self._wanted: list[Hashable] = []
         self._jobs: dict[Hashable, Job] = {}
@@ -123,7 +123,7 @@ class Loader:
         """Drop the least recently used, but never anything that is wanted now."""
         spent = sum(cost for _, cost in self._made.values())
         for key in list(self._made):
-            if spent <= self._budget:
+            if spent <= self.budget:
                 break
             if key not in self._wanted:
                 spent -= self._made.pop(key)[1]

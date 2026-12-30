@@ -69,6 +69,18 @@ STARS = [
 ]
 
 
+SCREENS = {                     # the screens we lay things out for, and who has them
+    "640x480": "RG28XX, RG35XX and RG40XX families", "720x480": "RG34XX and RG34XX SP", "720x720": "RG CubeXX",
+    "1024x768": "TrimUI Brick", "1280x720": "TrimUI Smart Pro and Smart Pro S, and any handheld on a television",
+}
+
+
+def screen(size: str) -> tuple[int, int]:
+    """640x480 as two numbers."""
+    wide, tall = size.lower().split("x")
+    return int(wide), int(tall)
+
+
 def manual(path: Path, name: str, kind: str, pages: int, seed: int, system: str = "", scene: str = "") -> None:
     page = (612, 420) if kind == "wide" else covers.shape(system)
     if kind in ("text", "wide"):

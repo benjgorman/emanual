@@ -18,8 +18,9 @@ from .ui import DIM, HEIGHT, SMALL, WIDTH, Canvas, spin
 BLINK = 45                                      # milliseconds between pictures while loading
 
 
-def start(platform: Platform) -> None:
-    """Open the window, unless there is one already."""
+def start(platform: Platform, size: tuple[int, int] = (WIDTH, HEIGHT)) -> None:
+    """Open the window, unless there is one already. A handheld always uses its whole screen, so size is only
+    for a computer."""
     if pygame.display.get_surface():
         return
     # Only what is needed: starting the audio device would cost time and power.
@@ -32,7 +33,7 @@ def start(platform: Platform) -> None:
         pygame.display.set_mode((info.current_w, info.current_h))
         pygame.mouse.set_visible(False)
     else:
-        pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
+        pygame.display.set_mode(size, pygame.RESIZABLE)
     pygame.display.set_caption("eManuAL")
 
 
@@ -41,14 +42,9 @@ def show(canvas: Canvas, screen: pygame.Surface) -> None:
     image = canvas.surface
     if canvas.turned:                           # its own left or right side is the lower one now
         image = pygame.transform.rotate(image, -90 if canvas.turned == "left" else 90)
-    width, height = screen.get_size()
-    if (width, height) == (WIDTH, HEIGHT):
-        screen.blit(image, (0, 0))
-    else:
-        scale = min(width / WIDTH, height / HEIGHT)
-        size = round(WIDTH * scale), round(HEIGHT * scale)
-        screen.fill((0, 0, 0))
-        screen.blit(pygame.transform.smoothscale(image, size), ((width - size[0]) // 2, (height - size[1]) // 2))
+    if image.get_size() != screen.get_size():   # only on a screen smaller than any we lay things out for
+        image = pygame.transform.smoothscale(image, screen.get_size())
+    screen.blit(image, (0, 0))
     pygame.display.flip()
 
 
@@ -56,11 +52,12 @@ def opening(canvas: Canvas, step: int, note: str = "") -> None:
     """AL has found something to read while we wait."""
     canvas.backdrop()
     canvas.standing("read", "", 252)
-    canvas.name(WIDTH // 2, 296, centre=True)
-    canvas.spinner(WIDTH // 2, 362, step, 2)
-    canvas.text("Opening the collection", WIDTH // 2, 420, SMALL, DIM, centre=True)
+    middle, down = canvas.wide // 2, canvas.drop
+    canvas.name(middle, down + 296, centre=True)
+    canvas.spinner(middle, down + 362, step, 2)
+    canvas.text("Opening the collection", middle, down + 420, SMALL, DIM, centre=True)
     if note:
-        canvas.text(canvas.fit(note, 400, SMALL), WIDTH // 2, 444, SMALL, DIM, centre=True)
+        canvas.text(canvas.fit(note, 400, SMALL), middle, down + 444, SMALL, DIM, centre=True)
 
 
 def load(platform: Platform) -> Canvas:
@@ -69,6 +66,7 @@ def load(platform: Platform) -> Canvas:
     start(platform)
     canvas, prefs = Canvas(platform.fallback_fonts), Prefs(platform.home)
     canvas.present = prefs.present
+    canvas.resize(*pygame.display.get_surface().get_size())
     # Whatever goes wrong here goes wrong again, and is reported, when it is imported for real.
     rest = threading.Thread(target=importlib.import_module, args=(f"{__package__}.app",), daemon=True)
     rest.start()

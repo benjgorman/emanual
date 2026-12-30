@@ -8,6 +8,7 @@ import pygame
 
 from . import al, pad, screens, window
 from .gallery import Gallery
+from .layouts import rooms
 from .library import Game, Library
 from .pad import Pad
 from .platforms import Platform
@@ -16,7 +17,7 @@ from .reader import Reader
 from .screens import Lost, Opening, Screen, Trouble
 from .shelf import Shelf
 from .sprites import Actor
-from .ui import Canvas
+from .ui import HEIGHT, WIDTH, Canvas
 from .worker import Worker
 
 KEYS = {
@@ -63,7 +64,15 @@ class App:
         self.actor.still = self.prefs.calm
         self.shown: tuple | None = None         # the picture of AL on screen
         self.behind: tuple | None = None        # what he is standing in front of
+        self.fit(pygame.display.get_surface().get_size())
         self.scan()
+
+    def fit(self, screen: tuple[int, int]) -> None:
+        """Fill a screen of this size: the handheld's own, or a television that has just been plugged in."""
+        self.canvas.resize(*screen)
+        self.gallery.fit(rooms(*self.canvas.level), self.canvas.zoom)
+        for open_one in self.stack:
+            open_one.resize(self.canvas)
 
     # Navigation, called by the screens ---------------------------------------------------------------
 
@@ -77,6 +86,7 @@ class App:
         self.stack.append(screen)
         self.actor.once, self.dirty = "", True          # whatever AL was in the middle of, that's over
         self.orient()
+        screen.resize(self.canvas)
 
     def replace(self, screen: Screen) -> None:
         self.stack.pop().leave(self)
@@ -96,6 +106,8 @@ class App:
         way = "" if way == "level" else way
         if way != self.canvas.turned:
             self.canvas.turn(way)
+            for screen in self.stack:
+                screen.resize(self.canvas)
             self.held.clear()                   # a direction that is still held means another one now
             self.dirty = True
 
@@ -219,6 +231,8 @@ class App:
             self.stack = [Trouble("empty", "No manuals yet", self.platform.advice, "Exit")]
 
     def draw(self, screen: pygame.Surface, now: int = 0) -> None:
+        if screen.get_size() != self.canvas.screen:
+            self.fit(screen.get_size())
         self.stack[-1].draw(self.canvas, self)
         self.behind = self.shown = None
         self.animate(now)
@@ -264,8 +278,10 @@ class App:
         self.gallery.close()
 
 
-def run(platform: Platform, root: str | None = None, canvas: Canvas | None = None) -> None:
-    window.start(platform)
+def run(platform: Platform, root: str | None = None, canvas: Canvas | None = None,
+        size: tuple[int, int] = (WIDTH, HEIGHT)) -> None:
+    """size is only for a window: a handheld always uses its whole screen."""
+    window.start(platform, size)
     app = App(platform, root, canvas)
     try:
         while app.running:

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from functools import lru_cache
 
@@ -31,7 +32,7 @@ class Art:
             self._sheets["al"] = pygame.image.load(picture)
             self.moves = self.index["al"]["moves"]
         if os.path.exists(logo):
-            self.logo = ready(pygame.image.load(logo))
+            self.logo = pygame.image.load(logo)
         self._letters: dict[str, pygame.Surface] = {}
         wide, tall = self.index["letters"]["size"]
         for place, letter in enumerate(self.index["letters"]["order"]):
@@ -39,13 +40,18 @@ class Art:
             self._letters[letter] = cell.subsurface((0, 0, cell.get_bounding_rect().right, tall))
         self.picture = lru_cache(maxsize=96)(self._picture)
         self.word = lru_cache(maxsize=96)(self._word)
+        self.sign = lru_cache(maxsize=2)(self._sign)
 
-    def _picture(self, sheet: str, number: int, scale: int) -> pygame.Surface:
+    def _sign(self, scale: float) -> pygame.Surface:
+        """The logo. It is drawn in squares of two pixels, so it stays sharp at one and a half as well."""
+        return ready(pygame.transform.scale(self.logo, [round(side * scale) for side in self.logo.get_size()]))
+
+    def _picture(self, sheet: str, number: int, scale: float) -> pygame.Surface:
         (wide, tall), columns = self.index[sheet]["size"], self.index[sheet]["columns"]
         cell = self._sheets[sheet].subsurface((number % columns * wide, number // columns * tall, wide, tall))
-        return ready(pygame.transform.scale_by(cell, scale))
+        return ready(enlarge(cell, scale))
 
-    def icon(self, name: str, scale: int = 2) -> pygame.Surface:
+    def icon(self, name: str, scale: float = 2) -> pygame.Surface:
         return self.picture("icons", self.index["icons"]["names"].index(name), scale)
 
     def can_write(self, text: str) -> bool:
@@ -63,6 +69,16 @@ class Art:
             x += wide + 1
         image.fill((*colour, 255), special_flags=pygame.BLEND_RGBA_MULT)
         return ready(pygame.transform.scale_by(image, scale))
+
+
+def enlarge(image: pygame.Surface, scale: float) -> pygame.Surface:
+    """Every pixel becomes a sharp square. In between two sizes, only the edges of the squares are mixed."""
+    if scale == 1:
+        return image
+    if scale == int(scale):
+        return pygame.transform.scale_by(image, int(scale))
+    size = round(image.get_width() * scale), round(image.get_height() * scale)
+    return pygame.transform.smoothscale(pygame.transform.scale_by(image.convert_alpha(), math.ceil(scale) * 2), size)
 
 
 def ready(image: pygame.Surface) -> pygame.Surface:

@@ -5,6 +5,7 @@
 from pathlib import Path
 
 import pygame
+import pytest
 
 from emanual import al, pad, reader, systems
 from emanual.app import BEDTIME
@@ -17,8 +18,10 @@ STANDING = {"reading", "error", "missing", "empty", "damaged", "pictures"}
 BESIDE_A_NAME = {"system", "recent"}         # the name of the collection stays on show
 
 
-def test_every_line_fits_its_bubble():
+@pytest.mark.parametrize("screen", [(640, 480), (1280, 720)])
+def test_every_line_fits_its_bubble(screen):
     canvas = Canvas()
+    canvas.resize(*screen)
     for situation, lines in al.LINES.items():
         for line in lines:
             text = line.format(**FACTS)
@@ -28,7 +31,7 @@ def test_every_line_fits_its_bubble():
                 assert canvas.width(text, SMALL) <= min(BUBBLE_TEXT, 490), text
 
 
-def test_what_he_says_stays_clear_of_the_name(pilot, monkeypatch):
+def test_what_he_says_stays_clear_of_the_name(any_screen, pilot, monkeypatch):
     canvas, shelf, ends, starts = pilot.app.canvas, pilot.top, [], []
     name, bubble = canvas.name, canvas.bubble
     monkeypatch.setattr(canvas, "name", lambda x, *a, **k: ends.append(x + name(x, *a, **k)))
@@ -42,7 +45,7 @@ def test_what_he_says_stays_clear_of_the_name(pilot, monkeypatch):
     assert seen > 50                            # and it is only hidden behind the longest
 
 
-def test_no_name_is_cut_short_to_make_room_for_a_line(pilot, monkeypatch):
+def test_no_name_is_cut_short_to_make_room_for_a_line(any_screen, pilot, monkeypatch):
     app, shelf, canvas, asked, widths = pilot.app, pilot.top, pilot.app.canvas, [], []
     monkeypatch.setattr(app.script, "line", lambda situation, fits, **facts: asked.append(fits) or "")
     monkeypatch.setattr(canvas, "heading", lambda text, x, y, width: widths.append(width))
@@ -96,7 +99,7 @@ def test_reduced_motion_holds_one_picture():
         assert len({actor.look(now) for now in range(0, 8000, 50)}) == 1, move
 
 
-def test_animation_redraws_only_al(pilot):
+def test_animation_redraws_only_al(any_screen, pilot):
     pilot.run(2000)
     canvas = pilot.app.canvas
     x, y, scale = canvas.cast[1:]

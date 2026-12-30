@@ -14,29 +14,36 @@ from typing import TYPE_CHECKING
 import pygame
 
 from . import pad
-from .gallery import FLOW, SMALL as SHELVED, TINY, Flow, stand, turned
+from .gallery import FLOW, SMALL as SHELVED, TINY, Flow, Room, stand, turned
 from .library import Game
 from .screens import highlight
-from .ui import (BLUE, BODY, CHOSEN, CHOSEN_LIT, DIM, INK, LAVENDER, LINE, PAPER, SMALL, TEXT, WIDTH,
+from .ui import (BLUE, BODY, CHOSEN, CHOSEN_LIT, DIM, HEIGHT, INK, LAVENDER, LINE, PAPER, SMALL, TEXT, WIDTH,
                  Canvas, blend)
 
 if TYPE_CHECKING:
     from .app import App
     from .shelf import Shelf
 
-TOP, BOTTOM = 60, 406                           # under the top of the bookcase, and above the label
+TOP, LABEL = 60, 74                             # under the top of the bookcase, and from the label to the edge
+ROOM = HEIGHT - LABEL - TOP                     # what is left between them on the smallest canvas
 EASE, EASE_LIFT, EASE_FLOW = 95, 45, 80         # milliseconds to cover about two thirds of the way
 
 
 class Layout:
     size = SHELVED                              # the kind of cover it needs
+    room: Room                                  # and how big those can be
     skip = 8                                    # how many L2 and R2 pass when letters mean nothing
     shown = 8                                   # how many covers are in front of us at once
-    spare = 0                                   # pixels it leaves empty above BOTTOM
+    spare = 0                                   # pixels it leaves empty above the label
     paces: dict[str, int] = {}
 
-    def __init__(self, shelf: Shelf):
+    def __init__(self, shelf: Shelf | None, wide: int = WIDTH, tall: int = HEIGHT):
         self.shelf = shelf
+        self.fit(wide, tall)
+
+    def fit(self, wide: int, tall: int) -> None:
+        """Use all of a canvas of this size: more covers where there is room for them, larger ones where there isn't."""
+        self.wide, self.bottom = wide, tall - LABEL
 
     def fill(self) -> None:
         """The collection has changed."""
@@ -98,15 +105,24 @@ def _jacket(canvas: Canvas, game: Game, rect: pygame.Rect, chosen: bool, named: 
 # Cover out, on shelves -------------------------------------------------------------------------------------
 
 class Bookcase(Layout):
-    COLUMNS, ROWS = 4, 2
-    LEFT, CELL = 16, 152                        # a column is a little wider than the widest cover
-    PITCH = 173                                 # from shelf to shelf
-    FLOOR = PITCH - 8                           # where covers stand, from the top of their shelf
+    CELL, PITCH = 136, 173                      # the least there is from cover to cover, and from shelf to shelf
     LIFT = 5                                    # pixels the chosen one is pulled off the shelf
     paces = {pad.LEFT: 130, pad.RIGHT: 130, pad.UP: 170, pad.DOWN: 170}
 
-    def __init__(self, shelf: Shelf):
-        super().__init__(shelf)
+    def fit(self, wide: int, tall: int) -> None:
+        super().fit(wide, tall)
+        self.deep = (self.bottom - TOP) // self.PITCH                       # how many shelves fit
+        self.pitch = (self.bottom - TOP) // self.deep
+        scale = self.pitch / self.PITCH
+        self.columns = (wide - 32) // round(self.CELL * scale)
+        self.cell = (wide - 32) // self.columns
+        self.left = (wide - self.columns * self.cell) // 2
+        self.floor = self.pitch - 8             # where covers stand, from the top of their shelf
+        self.room = self.cell - 12, self.pitch - 19, round(138 * scale)
+        self.shown = self.columns * self.deep
+
+    def __init__(self, shelf: Shelf | None, wide: int = WIDTH, tall: int = HEIGHT):
+        super().__init__(shelf, wide, tall)
         self.rows: list[range] = []             # which places are on each shelf of the bookcase
         self.spots: list[tuple[int, int]] = []  # and the other way round: place -> (shelf, column)
         self.column = 0                         # where to come back to after a shorter shelf
@@ -118,7 +134,7 @@ class Bookcase(Layout):
         games, start, self.rows = self.shelf.games, 0, []
         apart = self.shelf.by_system and not self.shelf.found
         for place in range(1, len(games) + 1):
-            if place in (len(games), start + self.COLUMNS) or apart and games[place].system != games[start].system:
+            if place in (len(games), start + self.columns) or apart and games[place].system != games[start].system:
                 self.rows.append(range(start, place))
                 start = place
         self.spots = [(row, column) for row, places in enumerate(self.rows) for column in range(len(places))]
@@ -133,7 +149,7 @@ class Bookcase(Layout):
         return self._climb(1 if action == pad.DOWN else -1)
 
     def far(self, step: int) -> int:
-        return self._climb(step * self.ROWS)
+        return self._climb(step * self.deep)
 
     def _climb(self, step: int) -> int:
         """Up or down some shelves, in the same column. Some shelves are shorter than others."""
@@ -146,12 +162,12 @@ class Bookcase(Layout):
         if not self.spots:
             self.to_y = 0.0
             return
-        row, last = self.spots[self.shelf.cursor][0], max(0, len(self.rows) - self.ROWS)
-        top = row if first else max(row - self.ROWS + 1, min(round(self.to_y / self.PITCH), row))
-        self.to_y, self.lift = float(self.PITCH * max(0, min(last, top))), 0.0
+        row, last = self.spots[self.shelf.cursor][0], max(0, len(self.rows) - self.deep)
+        top = row if first else max(row - self.deep + 1, min(round(self.to_y / self.pitch), row))
+        self.to_y, self.lift = float(self.pitch * max(0, min(last, top))), 0.0
         away = self.to_y - self.y
-        if abs(away) > self.PITCH * 4:          # start close by instead of racing past everything
-            self.y = self.to_y - math.copysign(self.PITCH * 1.5, away)
+        if abs(away) > self.pitch * 4:          # start close by instead of racing past everything
+            self.y = self.to_y - math.copysign(self.pitch * 1.5, away)
 
     def settle(self) -> None:
         self.y = self.to_y
@@ -164,31 +180,31 @@ class Bookcase(Layout):
         return True
 
     def near(self) -> list[int]:
-        first, rows = round(self.to_y / self.PITCH), self.rows
-        return [place for row in (*rows[first:first + self.ROWS * 2], *rows[max(0, first - self.ROWS):first])
+        first, rows = round(self.to_y / self.pitch), self.rows
+        return [place for row in (*rows[first:first + self.deep * 2], *rows[max(0, first - self.deep):first])
                 for place in row]
 
     def rect(self, place: int, app: App) -> pygame.Rect:
         picture = app.gallery.get(self.shelf.games[place])
-        wide, tall = picture.get_size() if picture else stand((3, 4))
+        wide, tall = app.canvas.size(picture) if picture else stand((3, 4), self.room)
         row, column = self.spots[place]
-        floor = TOP + row * self.PITCH - round(self.y) + self.FLOOR
-        middle = self.LEFT + column * self.CELL + self.CELL // 2
+        floor = TOP + row * self.pitch - round(self.y) + self.floor
+        middle = self.left + column * self.cell + self.cell // 2
         lift = round(self.LIFT * self.lift) if place == self.shelf.cursor else 0
         return pygame.Rect(middle - wide // 2, floor - tall - lift, wide, tall)
 
     def draw(self, canvas: Canvas, app: App) -> None:
-        first, between = divmod(int(self.y), self.PITCH)
-        for row in range(first, first + self.ROWS + bool(between)):
-            top = TOP + row * self.PITCH - round(self.y)
-            floor = top + self.FLOOR
-            canvas.shade((0, floor + 8, WIDTH, 26))
+        first, between = divmod(int(self.y), self.pitch)
+        for row in range(first, first + self.deep + bool(between)):
+            top = TOP + row * self.pitch - round(self.y)
+            floor = top + self.floor
+            canvas.shade((0, floor + 8, self.wide, 26))
             here = self.rows[row] if row < len(self.rows) else range(0)
             if self.shelf.cursor in here:
                 canvas.glow(self.rect(self.shelf.cursor, app), BLUE, 50 * math.ceil(3 * self.lift))
-            canvas.box((0, floor, WIDTH, 2), blend(LINE, LAVENDER, 0.4))
-            canvas.box((0, floor + 2, WIDTH, 6), LINE)
-            canvas.box((0, floor + 6, WIDTH, 2), blend(LINE, INK, 0.5))
+            canvas.box((0, floor, self.wide, 2), blend(LINE, LAVENDER, 0.4))
+            canvas.box((0, floor + 2, self.wide, 6), LINE)
+            canvas.box((0, floor + 6, self.wide, 2), blend(LINE, INK, 0.5))
             for place in here:
                 self._draw_cover(canvas, app, place)
 
@@ -202,7 +218,7 @@ class Bookcase(Layout):
             canvas.box((x - 2, y - 2, wide + 6, tall + 2), BLUE if chosen else INK)
             canvas.box((x + wide, y + 1, 2, tall - 1), PAPER)       # the edges of its pages
         if picture:
-            canvas.surface.blit(picture, rect)
+            canvas.put(picture, rect.x, rect.y)
         else:
             _jacket(canvas, game, rect, chosen)
 
@@ -211,13 +227,19 @@ class Bookcase(Layout):
 
 class Catalogue(Layout):
     size = TINY
-    ROW, SHOWN = 57, 6
-    skip = shown = SHOWN
-    spare = 2                                   # rather than the first few pixels of the next row
+    ROW = 57                                    # the least a row needs
     paces = {pad.UP: 100, pad.DOWN: 100, pad.LEFT: 220, pad.RIGHT: 220}
 
-    def __init__(self, shelf: Shelf):
-        super().__init__(shelf)
+    def fit(self, wide: int, tall: int) -> None:
+        super().fit(wide, tall)
+        room = self.bottom - TOP - 4
+        self.skip = self.shown = room // self.ROW
+        self.row = room // self.shown
+        self.spare = room + 2 - self.shown * self.row       # rather than the first few pixels of the next row
+        self.room = self.row - 1, self.row - 9, self.row - 9
+
+    def __init__(self, shelf: Shelf | None, wide: int = WIDTH, tall: int = HEIGHT):
+        super().__init__(shelf, wide, tall)
         self.y = self.to_y = 0.0
 
     def step(self, action: str) -> int:
@@ -226,12 +248,12 @@ class Catalogue(Layout):
         return max(0, min(len(self.shelf.games) - 1, self.shelf.cursor + (1 if action == pad.DOWN else -1)))
 
     def follow(self, first: bool = False) -> None:
-        row, last = self.shelf.cursor, max(0, len(self.shelf.games) - self.SHOWN)
-        top = row if first else max(row - self.SHOWN + 1, min(round(self.to_y / self.ROW), row))
-        self.to_y = float(self.ROW * max(0, min(last, top)))
+        row, last = self.shelf.cursor, max(0, len(self.shelf.games) - self.shown)
+        top = row if first else max(row - self.shown + 1, min(round(self.to_y / self.row), row))
+        self.to_y = float(self.row * max(0, min(last, top)))
         away = self.to_y - self.y
-        if abs(away) > self.ROW * 12:
-            self.y = self.to_y - math.copysign(self.ROW * 4, away)
+        if abs(away) > self.row * 12:
+            self.y = self.to_y - math.copysign(self.row * 4, away)
 
     def settle(self) -> None:
         self.y = self.to_y
@@ -243,31 +265,31 @@ class Catalogue(Layout):
         return True
 
     def near(self) -> list[int]:
-        first, count = round(self.to_y / self.ROW), len(self.shelf.games)
-        return [*range(first, min(count, first + self.SHOWN * 2)), *range(max(0, first - self.SHOWN), first)]
+        first, count = round(self.to_y / self.row), len(self.shelf.games)
+        return [*range(first, min(count, first + self.shown * 2)), *range(max(0, first - self.shown), first)]
 
     def rect(self, place: int, app: App) -> pygame.Rect:
         picture = app.gallery.get(self.shelf.games[place], TINY)
-        wide, tall = picture.get_size() if picture else (36, 48)
-        top = TOP + 2 + place * self.ROW - round(self.y)
-        return pygame.Rect(50 - wide // 2, top + (self.ROW - tall) // 2, wide, tall)
+        wide, tall = app.canvas.size(picture) if picture else stand((3, 4), self.room)
+        top = TOP + 2 + place * self.row - round(self.y)
+        return pygame.Rect(50 - wide // 2, top + (self.row - tall) // 2, wide, tall)
 
     def draw(self, canvas: Canvas, app: App) -> None:
-        first, cursor = int(self.y // self.ROW), self.shelf.cursor
+        first, cursor, wide = int(self.y // self.row), self.shelf.cursor, self.wide - 116
         if self.shelf.games:
-            highlight(canvas, (14, TOP + 3 + cursor * self.ROW - round(self.y), WIDTH - 28, self.ROW - 2))
-        for place in range(first, min(len(self.shelf.games), first + self.SHOWN + 1)):
+            highlight(canvas, (14, TOP + 3 + cursor * self.row - round(self.y), self.wide - 28, self.row - 2))
+        for place in range(first, min(len(self.shelf.games), first + self.shown + 1)):
             game, chosen, rect = self.shelf.games[place], place == cursor, self.rect(place, app)
             picture = app.gallery.get(game, TINY)
             if picture:
                 canvas.box(rect.inflate(4, 4), INK)
-                canvas.surface.blit(picture, rect)
+                canvas.put(picture, rect.x, rect.y)
             else:
                 _jacket(canvas, game, rect, chosen)
-            y = TOP + 2 + place * self.ROW - round(self.y)
+            y = TOP + 2 + place * self.row - round(self.y) + (self.row - self.ROW) // 2
             used = [self._note(canvas, note, y + down) for note, down in zip(self.shelf.progress(app, game), (18, 39))]
-            canvas.text(canvas.fit(game.name, WIDTH - 116 - used[0], BODY, True), 88, y + 18, BODY, TEXT, chosen)
-            canvas.text(canvas.fit(app.system_name(game.system), WIDTH - 116 - used[1], SMALL), 88, y + 39, SMALL, DIM)
+            canvas.text(canvas.fit(game.name, wide - used[0], BODY, True), 88, y + 18, BODY, TEXT, chosen)
+            canvas.text(canvas.fit(app.system_name(game.system), wide - used[1], SMALL), 88, y + 39, SMALL, DIM)
 
     @staticmethod
     def _note(canvas: Canvas, note: tuple[str, bool], y: int) -> int:
@@ -275,9 +297,9 @@ class Catalogue(Layout):
         text, ribbon = note
         if not text:
             return 12
-        wide = canvas.text(text, WIDTH - 28, y, SMALL, TEXT if ribbon else DIM, right=True)
+        wide = canvas.text(text, canvas.wide - 28, y, SMALL, TEXT if ribbon else DIM, right=True)
         if ribbon:
-            canvas.icon("bookmark", WIDTH - 28 - wide - 22, y - 8, 1)
+            canvas.icon("bookmark", canvas.wide - 28 - wide - 22, y - 8, 1)
         return wide + (42 if ribbon else 20)
 
 
@@ -286,12 +308,20 @@ class Catalogue(Layout):
 class CoverFlow(Layout):
     size = FLOW
     skip = shown = 5
-    GROUND = 316                                # where covers stand
-    GAP, NEXT, SEEN = 176, 50, 4                # to the first neighbour, to each one after that, and how many
+    COVER, GAP, NEXT = 240, 176, 50             # the tallest cover, then to its neighbour, and to each one after that
     paces = {pad.LEFT: 170, pad.RIGHT: 170, pad.UP: 170, pad.DOWN: 170}
 
-    def __init__(self, shelf: Shelf):
-        super().__init__(shelf)
+    def fit(self, wide: int, tall: int) -> None:
+        super().fit(wide, tall)
+        room = self.bottom - TOP
+        self.scale = scale = min(room / ROOM, 1.25 * wide / WIDTH)      # a tall screen shows larger ones
+        self.gap, self.next = round(self.GAP * scale), round(self.NEXT * scale)
+        self.seen = math.ceil((wide / 2 - self.gap) / self.next) + 1    # how many there are on either side
+        self.ground = TOP + round(256 * scale + (room - ROOM * scale) / 2)      # where covers stand
+        self.room = round(self.COVER * scale), round(self.COVER * scale), round(218 * scale)
+
+    def __init__(self, shelf: Shelf | None, wide: int = WIDTH, tall: int = HEIGHT):
+        super().__init__(shelf, wide, tall)
         self.at = 0.0                           # the place in the middle, or somewhere between two of them
 
     def step(self, action: str) -> int:
@@ -314,25 +344,25 @@ class CoverFlow(Layout):
 
     def near(self) -> list[int]:
         cursor, count = self.shelf.cursor, len(self.shelf.games)
-        beside = (cursor + side * away for away in range(1, self.SEEN + 5) for side in (1, -1))
+        beside = (cursor + side * away for away in range(1, self.seen + 5) for side in (1, -1))
         return [cursor, *(place for place in beside if 0 <= place < count)]
 
     def rect(self, place: int, app: App) -> pygame.Rect:
         cover = app.gallery.get(self.shelf.games[place], FLOW)
-        wide, tall = cover.size if cover else (180, 240)
-        return pygame.Rect(WIDTH // 2 - wide // 2, self.GROUND - tall, wide, tall)
+        wide, tall = [round(side / app.canvas.zoom) for side in cover.size] if cover else stand((3, 4), self.room)
+        return pygame.Rect(self.wide // 2 - wide // 2, self.ground - tall, wide, tall)
 
     def draw(self, canvas: Canvas, app: App) -> None:
-        canvas.stage(TOP, self.GROUND, BOTTOM)
+        canvas.stage(TOP, self.ground, self.bottom, self.scale)
         games, middle = self.shelf.games, round(self.at)
-        near = [place for place in range(middle - self.SEEN - 1, middle + self.SEEN + 2) if 0 <= place < len(games)]
+        near = [place for place in range(middle - self.seen - 1, middle + self.seen + 2) if 0 <= place < len(games)]
         for place in sorted(near, key=lambda place: -abs(place - self.at)):     # the middle one goes on last
             self._draw_cover(canvas, app, place)
 
     def _draw_cover(self, canvas: Canvas, app: App, place: int) -> None:
         game, away = self.shelf.games[place], place - self.at
         side, turn = (1 if away > 0 else -1), min(1.0, abs(away))
-        x = WIDTH // 2 + side * (self.GAP * turn + self.NEXT * max(0.0, abs(away) - 1))
+        x = self.wide // 2 + side * (self.gap * turn + self.next * max(0.0, abs(away) - 1))
         cover: Flow | None = app.gallery.get(game, FLOW)
         if turn < 0.02:
             rect = self.rect(place, app)
@@ -341,21 +371,26 @@ class CoverFlow(Layout):
                 if app.prefs.ribbon(game.key):
                     canvas.ribbon(rect.right - 24, rect.y - 2)
                 canvas.box((rect.x - 2, rect.y - 2, rect.w + 4, rect.h + 2), BLUE)
-                canvas.surface.blit(cover.front, rect)
+                canvas.put(cover.front, rect.x, rect.y)
             else:
                 _jacket(canvas, game, rect, True)
             return
         if not cover:                           # a plain card, turned as far as a cover would be
-            wide, tall = round(180 - 100 * turn), round(240 - 36 * turn)
-            card = pygame.Rect(round(x - wide / 2), self.GROUND - tall, wide, tall)
+            wide, tall = round((180 - 100 * turn) * self.scale), round((240 - 36 * turn) * self.scale)
+            card = pygame.Rect(round(x - wide / 2), self.ground - tall, wide, tall)
             _jacket(canvas, game, card, False, named=False)
             return
         if turn == 1.0:
             image = cover.right if side > 0 else cover.left
             top = cover.top
         else:
-            image, top = turned(cover.front, cover.size[1], side * turn, 4)
-        canvas.surface.blit(image, (round(x - image.get_width() / 2), self.GROUND - top))
+            image, top = turned(cover.front, cover.size[1], side * turn, 2 * canvas.unit)
+        canvas.surface.blit(image, (round(x * canvas.zoom - image.get_width() / 2), canvas.at(self.ground) - top))
 
 
 LAYOUTS = {"shelf": Bookcase, "list": Catalogue, "flow": CoverFlow}
+
+
+def rooms(wide: int, tall: int) -> dict[str, Room]:
+    """How big each kind of cover can be on a canvas of this size."""
+    return {look.size: look(None, wide, tall).room for look in LAYOUTS.values()}

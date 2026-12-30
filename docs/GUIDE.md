@@ -24,7 +24,7 @@ a space and **Start** shows the results.
 
 | Layout | |
 |---|---|
-| Bookshelf | Two shelves of covers |
+| Bookshelf | Shelves of covers. More fit on a television |
 | List | Small covers with titles and systems. Left and right move a screenful |
 | Cover Flow | One large cover, with its neighbours angled away on either side |
 

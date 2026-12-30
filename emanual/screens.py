@@ -14,8 +14,8 @@ import pygame
 
 from . import HOME_PAGE, __author__, __version__, al, pad, search, window
 from .library import Game
-from .ui import (BLUE, BODY, BUBBLE_TEXT, CHOSEN, CHOSEN_LIT, DIM, FOOTER, HEADER, HEIGHT, INK,
-                 LINE, MARGIN, MINT, SMALL, TEXT, WIDTH, Canvas, count_text, spin)
+from .ui import (BLUE, BODY, BUBBLE_TEXT, CHOSEN, CHOSEN_LIT, DIM, INK, LINE, MARGIN, MINT, SMALL, TEXT,
+                 Canvas, count_text, spin)
 
 if TYPE_CHECKING:
     from .app import App
@@ -61,6 +61,9 @@ class Screen:
     def draw(self, canvas: Canvas, app: App) -> None:
         raise NotImplementedError
 
+    def resize(self, canvas: Canvas) -> None:
+        """It is about to be shown, or the screen is another size now that a television has been plugged in."""
+
     def leave(self, app: App) -> None:
         """The screen is closing for good."""
 
@@ -102,6 +105,9 @@ class ListScreen(Screen):
             self.first += step
         self.first = max(self.cursor - self.visible + 1, min(self.first, self.cursor))
         self.first = max(0, min(self.first, len(self.rows) - self.visible))
+
+    def resize(self, canvas: Canvas) -> None:
+        self.move(0)                            # keep the cursor in view
 
     def open(self, row: Any, app: App) -> None:
         pass
@@ -281,7 +287,7 @@ class Keyboard(Screen):
         canvas.header(self.title, "", line, move)
         hints = [("A", "Type"), ("X", "Delete"), ("Y", "Space"), ("B", "Back")]
         canvas.footer([*hints, ("Start", "Show results")] if found or self.text.strip() and progress else hints)
-        y, keys = canvas.head + 8, canvas.tall - canvas.foot - 5 * 47 - 5
+        y, keys = canvas.head + 8, self._keys(canvas)
         canvas.panel((14, y, canvas.wide - 28, 38), INK, (38, 27, 70), BLUE)
         x = 28 + (canvas.text(self.text, 28, y + 18, BODY, TEXT, True) if self.text.strip() else 0)
         canvas.box((x + 2 + (6 if self.text.endswith(" ") else 0), y + 8, 2, 20), BLUE)
@@ -306,21 +312,27 @@ class Keyboard(Screen):
         return seen != self.seen
 
     @staticmethod
-    def _draw_covers(canvas: Canvas, app: App, games: list[Game]) -> None:
+    def _keys(canvas: Canvas) -> int:
+        """Where the first row of keys is."""
+        return canvas.tall - canvas.foot - 5 * 47 - 5
+
+    def _draw_covers(self, canvas: Canvas, app: App, games: list[Game]) -> None:
         """What has been found so far, as it will look on the shelf."""
-        app.gallery.want(games[:8])
-        x = 28
-        for game in games[:8]:
+        app.gallery.want(games[:12])
+        room = self._keys(canvas) - 134         # there is more of it on a taller screen
+        high = min(room, 150)
+        x, y = 28, 126 + (room - high) // 2
+        for game in games[:12]:
             cover = app.gallery.get(game)
             wide, tall = cover.get_size() if cover else (3, 4)
-            wide = round(wide * 66 / tall)
-            if x + wide > WIDTH - 28:
+            wide = round(wide * high / tall)
+            if x + wide > canvas.wide - 28:
                 break
             if cover:
-                canvas.box((x - 2, 124, wide + 4, 70), INK)
-                canvas.surface.blit(pygame.transform.smoothscale(cover, (wide, 66)), (x, 126))
+                canvas.box((x - 2, y - 2, wide + 4, high + 4), INK)
+                canvas.put(pygame.transform.smoothscale(cover, canvas.spot((x, y, wide, high)).size), x, y)
             else:
-                canvas.panel((x, 126, wide, 66), CHOSEN_LIT, CHOSEN, LINE)
+                canvas.panel((x, y, wide, high), CHOSEN_LIT, CHOSEN, LINE)
             x += wide + 12
 
     @staticmethod
@@ -392,24 +404,24 @@ class Drawer(Screen):
     def draw(self, canvas: Canvas, app: App) -> None:
         self.below.draw(canvas, app)
         rows, (line, move) = self.rows(app), self.remark(app)
-        top = HEIGHT - FOOTER - len(rows) * self.ROW - 18
-        canvas.panel((6, top, WIDTH - 12, HEIGHT - FOOTER - top + 4))
+        top = canvas.tall - canvas.foot - len(rows) * self.ROW - 18
+        canvas.panel((6, top, canvas.wide - 12, canvas.tall - canvas.foot - top + 4))
         canvas.footer(self.HINTS, tools=self.TOOLS)
         for number, (_, icon, name, value, turns) in enumerate(rows):
             y, chosen = top + 13 + number * self.ROW, number == self.cursor
             if chosen:
-                highlight(canvas, (14, y, WIDTH - 28, self.ROW - 1))
-            middle, right = y + (self.ROW - 1) // 2, WIDTH - 30 - (18 if turns else 0)
+                highlight(canvas, (14, y, canvas.wide - 28, self.ROW - 1))
+            middle, right = y + (self.ROW - 1) // 2, canvas.wide - 30 - (18 if turns else 0)
             canvas.icon(icon, 28, middle - 16)
             canvas.text(name, 72, middle, BODY, TEXT, chosen)
             left = right - canvas.text(value, right, middle, BODY, MINT if chosen else TEXT, chosen, right=True)
             if turns:
-                arrow(canvas, WIDTH - 30, middle, 1, chosen)
+                arrow(canvas, canvas.wide - 30, middle, 1, chosen)
                 arrow(canvas, left - 18, middle, -1, chosen)
-        canvas.al(move, 586, top + 1, 2, seated=True)
+        canvas.al(move, canvas.wide - 54, top + 1, 2, seated=True)
         if line:
             wide = canvas.width(line, SMALL) + 24
-            canvas.bubble(line, (BUBBLE_TEXT + 36 - wide, top - 38, wide, 28), "right")
+            canvas.bubble(line, (canvas.wide - 112 - wide, top - 38, wide, 28), "right")
 
 
 def arrow(canvas: Canvas, x: int, y: int, way: int, chosen: bool) -> None:
@@ -445,10 +457,16 @@ class About(Screen):
              "this credit and share your source code.", DIM), *his]
         self.lines: list[tuple[str, tuple]] = []
         self.first = 0
+        self.canvas = app.canvas
+
+    def resize(self, canvas: Canvas) -> None:
+        self.lines = [(line, colour) for text, colour in self.paragraphs
+                      for line in canvas.wrap(text, canvas.wide - 2 * MARGIN - 16)]
+        self.first = max(0, min(self.first, len(self.lines) - self.visible))
 
     @property
     def visible(self) -> int:
-        return (HEIGHT - FOOTER - HEADER - 30) // self.LINE_HEIGHT
+        return (self.canvas.tall - self.canvas.foot - self.canvas.head - 30) // self.LINE_HEIGHT
 
     def handle(self, action: str, app: App) -> None:
         step = {pad.UP: -1, pad.DOWN: 1, pad.PAGE_UP: -self.visible, pad.PAGE_DOWN: self.visible}.get(action)
@@ -458,11 +476,9 @@ class About(Screen):
             app.back()
 
     def draw(self, canvas: Canvas, app: App) -> None:
-        if not self.lines:
-            self.lines = [(line, colour) for text, colour in self.paragraphs for line in canvas.wrap(text, WIDTH - 2 * MARGIN - 16)]
         canvas.header("About eManuAL", "", *self.remark(app))
-        canvas.panel((10, HEADER + 8, WIDTH - 20, HEIGHT - HEADER - FOOTER - 16))
+        canvas.panel((10, canvas.head + 8, canvas.wide - 20, canvas.tall - canvas.head - canvas.foot - 16))
         last = min(len(self.lines), self.first + self.visible)
         canvas.footer([("B", "Back"), ("L1 R1", "Page")], f"{self.first + 1}-{last} of {len(self.lines)}")
         for i, (line, colour) in enumerate(self.lines[self.first:last]):
-            canvas.text(line, MARGIN + 8, HEADER + 28 + i * self.LINE_HEIGHT, BODY, colour)
+            canvas.text(line, MARGIN + 8, canvas.head + 28 + i * self.LINE_HEIGHT, BODY, colour)

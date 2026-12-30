@@ -17,8 +17,8 @@ from .gallery import LARGE
 from .library import Game
 from .prefs import HOLDS, PACES, PAPERS, Place
 from .screens import Keyboard, ListScreen, Screen, Trouble, arrow, highlight
-from .ui import (BLUE, BODY, BUBBLE_TEXT, DIM, INK, LINE, MIDNIGHT, MINT, PANEL, SMALL, TEXT, WIDTH, Canvas,
-                 count_text, spin)
+from .ui import (BLUE, BODY, BUBBLE_TEXT, DIM, INK, LINE, MIDNIGHT, MINT, PANEL, SMALL, TEXT, Canvas, count_text,
+                 spin)
 from .view import CLOSE, PAGE, WIDTH as FIT, View
 
 if TYPE_CHECKING:
@@ -47,23 +47,26 @@ def zoom_text(zoom: float) -> str:
 
 
 class Reader(Screen):
+    """Pages are measured in the screen's own pixels, so that each is drawn at exactly the size it is shown.
+    Whatever goes over them is measured like everything else."""
+
     def __init__(self, game: Game, app: App, shelf: pygame.Rect | None = None):
         """shelf is where the cover was standing."""
         self.game = game
+        self.screen, self.zoom = app.canvas.surface.get_size(), app.canvas.zoom
         self.book = Book(game, app.prefs, picture)
         self.view: View | None = None
         self.place = app.prefs.places.get(game.key)
         self.finished = bool(self.place and self.place.finished)
         self.cover = app.gallery.get(game, LARGE)
         self.front = app.gallery.front(game)    # where the part that was on the shelf starts across it
-        self.shelf, self.behind = shelf, app.canvas.surface.copy()
+        self.shelf, self.behind = shelf and app.canvas.spot(shelf), app.canvas.surface.copy()
         if app.prefs.hold != "level":           # the shelf stays as it was. Everything else is upright
-            left = app.prefs.hold == "left"
+            left, self.screen = app.prefs.hold == "left", self.screen[::-1]
             self.behind = pygame.transform.rotate(self.behind, 90 if left else -90)
-            if shelf:
-                x, y = shelf.center
-                self.shelf = pygame.Rect((0, 0), shelf.size)
-                self.shelf.center = (y, WIDTH - x) if left else (self.behind.get_width() - y, x)
+            if self.shelf:
+                x, y = self.shelf.center
+                self.shelf.center = (y, self.behind.get_height() - x) if left else (self.behind.get_width() - y, x)
         self.close_up = CLOSE                   # the zoom that A goes back to
         self.query = ""
         self.now = 0
@@ -128,7 +131,7 @@ class Reader(Screen):
         if not self.book.sizes:
             return False
         place = self.place or Place()
-        view = View(self.book.sizes, place.zoom, app.canvas.wide, app.canvas.tall)
+        view = View(self.book.sizes, place.zoom, *self.screen)
         view.place(place.page, place.down if self.place else 0.0, place.across if self.place else 0.5)
         if place.zoom > FIT:
             self.close_up = place.zoom
@@ -162,14 +165,23 @@ class Reader(Screen):
     def _move(self, right: float, down: float) -> None:
         if down:
             self.forward = down > 0
-        self.view.nudge(right, down)
+        self.view.nudge(right * self.zoom, down * self.zoom)
 
     def hold(self, app: App, step: int) -> None:
         """The handheld is held another way now, so the page is another shape."""
         app.prefs.hold = HOLDS[(HOLDS.index(app.prefs.hold) + step) % len(HOLDS)]
         app.prefs.save()
         app.orient()
-        self.view.resize(app.canvas.wide, app.canvas.tall)
+
+    def resize(self, canvas: Canvas) -> None:
+        """The screen is another shape now. Stay at the same words."""
+        size = canvas.surface.get_size()
+        if size != self.screen:
+            self.screen, self.zoom = size, canvas.zoom
+            if self.view:
+                self.view.resize(*size)
+            else:                               # its cover had only just left the shelf
+                self.shelf, self.behind = None, pygame.transform.scale(self.behind, size)
 
     @staticmethod
     def _sorted(view: View) -> list[tuple[int, int, int]]:
@@ -240,7 +252,7 @@ class Reader(Screen):
         elif action == pad.SEARCH:
             app.push(Asking(self, app))
         elif action == pad.OVERVIEW:
-            app.push(Pages(self, app.canvas))
+            app.push(Pages(self))
         elif action == pad.ARRANGE:
             app.push(Sheet(self))
         elif action == pad.START:               # and again to put them away
@@ -321,7 +333,7 @@ class Reader(Screen):
         canvas.box((0, 34, canvas.wide, 2), LINE)
         hints, right = [("A", "View"), ("B", "Back"), ("X", "Search"), ("Y", "Pages"),
                         ("Start", "Hide" if every else "Buttons")], canvas.wide - 14
-        if every or canvas.turned:              # there is a second line for it at the bottom
+        if every or canvas.narrow:              # there is a second line for it at the bottom
             hints.append(("Select", "View options"))
         else:
             right -= canvas.text("View options", right, 17, SMALL, TEXT, right=True) + 7
@@ -353,10 +365,10 @@ class Reader(Screen):
                     self._situation, self._line = "opening", app.script.line("opening")
                 canvas.standing("read", self._line if app.prefs.chatty else "")
                 canvas.message(canvas.fit(self.game.name, canvas.wide - 40, BODY, True), "", 312)
-                canvas.waiting("Opening", canvas.wide // 2, 372, self.step)
+                canvas.waiting("Opening", canvas.wide // 2, canvas.drop + 372, self.step)
             return
         zoom = self.place.zoom if self.place else FIT
-        _, left, top, wide, tall = View([self.cover.get_size()], zoom, canvas.wide, canvas.tall).visible()[0]
+        _, left, top, wide, tall = View([self.cover.get_size()], zoom, *self.screen).visible()[0]
         start = pygame.Rect(left, top, wide, tall)
         if self.shelf:                          # the whole page, with its front where the cover was standing
             start = pygame.Rect(self.shelf)
@@ -366,7 +378,7 @@ class Reader(Screen):
         folded = round(at[2] * self.front * (1 - share)) if self.shelf else 0       # and the back opens out
         area = pygame.Rect(at[0] + folded, at[1], at[2] - folded, at[3]).clip(surface.get_rect())
         if area.w and area.h:
-            surface.blit(_part(self.cover, at, area, False), area)
+            surface.blit(_part(self.cover, at, area, share == 1), area)
             self._tint(canvas, area, app)
         if passed > SOON or app.prefs.calm:     # it may look like a page already, but it isn't one yet
             canvas.waiting("Opening", canvas.wide // 2, canvas.tall // 2, self.step)
@@ -399,12 +411,13 @@ class Reader(Screen):
 
     @staticmethod
     def _draw_blank(canvas: Canvas, page: int, area: pygame.Rect, failed: bool) -> None:
-        canvas.box(area, PANEL)
-        canvas.box(area, LINE, 2)
-        if area.h > 60:
-            canvas.pixels(str(page + 1), area.centerx, area.centery, 4, LINE, centre=True)
+        canvas.surface.fill(PANEL, area)
+        pygame.draw.rect(canvas.surface, LINE, area, canvas.unit)
+        x, y = area.centerx / canvas.zoom, area.centery / canvas.zoom
+        if area.h > 60 * canvas.zoom:
+            canvas.pixels(str(page + 1), x, y, 4, LINE, centre=True)
             if failed:
-                canvas.text("This page can't be drawn", area.centerx, area.centery + 34, SMALL, DIM, centre=True)
+                canvas.text("This page can't be drawn", x, y + 34, SMALL, DIM, centre=True)
 
 
 def _part(image: pygame.Surface, at: tuple, area: pygame.Rect, smooth: bool) -> pygame.Surface:
@@ -520,13 +533,19 @@ class Sheet(Screen):
 # Every page at once -----------------------------------------------------------------------------------------
 
 class Pages(Screen):
-    def __init__(self, reader: Reader, canvas: Canvas):
+    def __init__(self, reader: Reader):
         self.reader = reader
-        self.columns, self.rows = (4, 3) if canvas.turned else (5, 2)
-        self.thumb = (96, 118) if canvas.turned else (104, 144)
-        self.each = self.columns * self.rows
         self.cursor = self.reading = reader.view.page
         self.seen = -1
+
+    def resize(self, canvas: Canvas) -> None:
+        """As many as there is room for, and then as large as they can be."""
+        wide, tall = (96, 118) if canvas.narrow else (104, 144)
+        room = canvas.tall - canvas.head - canvas.foot - 10
+        self.columns, self.rows = (canvas.wide - 24) // (wide + 18), room // (tall + 36)
+        high = (room // self.rows - 36) // 2 * 2
+        self.thumb = min(wide * high // tall, (canvas.wide - 24) // self.columns - 18), high
+        self.each = self.columns * self.rows
 
     def voice(self, app: App) -> tuple[str, dict[str, str]]:
         return "pages", {}
@@ -575,7 +594,8 @@ class Pages(Screen):
         first = self.cursor // self.each * self.each
         shown = range(first, min(count, first + self.each))
         after = range(shown.stop, min(count, shown.stop + self.columns))
-        book.want([(page, *self._size(page)) for page in (*shown, *after)])
+        sharp = {page: tuple(canvas.at(side) for side in self._size(page)) for page in (*shown, *after)}
+        book.want([(page, *size) for page, size in sharp.items()])
         canvas.header("Pages", canvas.fit(self.reader.game.name, min(300, canvas.wide - 220), SMALL), *self.remark(app))
         marks = app.prefs.bookmarks.get(self.reader.game.key, [])
         hints = [("A", "Read"), ("B", "Back"), ("X", "Search")]
@@ -583,7 +603,7 @@ class Pages(Screen):
             hints.append(("L2 R2", "Next mark"))
         elif count > self.each:
             hints.append(("L1 R1", "More pages"))
-        if canvas.turned:                       # there is a second line
+        if canvas.narrow:                       # there is a second line
             hints.append(("Select", "View options"))
         canvas.footer(hints, f"{self.cursor + 1}/{count}")
         across, down = self.thumb[0] + 18, self.thumb[1] + 32
@@ -596,11 +616,11 @@ class Pages(Screen):
                 highlight(canvas, (x, y, across - 4, down))
             wide, tall = self._size(page)
             left, top = middle - wide // 2, y + self.thumb[1] // 2 + 10 - tall // 2
-            image = book.picture(page, wide, tall) or book.stand_in(page, wide)
+            image = book.picture(page, *sharp[page]) or book.stand_in(page, sharp[page][0])
             if image:
-                if image.get_size() != (wide, tall):
-                    image = pygame.transform.smoothscale(image, (wide, tall))
-                canvas.surface.blit(image, (left, top))
+                if image.get_size() != sharp[page]:
+                    image = pygame.transform.smoothscale(image, sharp[page])
+                canvas.put(image, left, top)
             else:
                 canvas.box((left, top, wide, tall), PANEL)
                 canvas.box((left, top, wide, tall), LINE, 2)
@@ -720,7 +740,7 @@ class Mentions(Studying, ListScreen):
         canvas.standing("study" if progress else "over", line)
         if progress:
             canvas.message(f"Reading page {progress[0]} of {progress[1]}", "Each page only has to be read once.", 306)
-            canvas.progress((canvas.wide // 2 - 120, 370, 240, 4), progress[0] - 1, progress[1])
+            canvas.progress((canvas.wide // 2 - 120, canvas.drop + 370, 240, 4), progress[0] - 1, progress[1])
         else:
             canvas.message("Not mentioned", f"{canvas.fit(self.heading(app)[0], 300)} isn't on any page AL could read.", 306)
 

@@ -68,6 +68,13 @@ def pretend(tmp_path_factory):
     return platform
 
 
+@pytest.fixture(params=demo.SCREENS)
+def any_screen(request):
+    """Ask for this before pilot, and the test runs once for each screen we lay things out for."""
+    yield pygame.display.set_mode(demo.screen(request.param))
+    pygame.display.set_mode((640, 480))
+
+
 @pytest.fixture
 def pilot(pretend, tmp_path, monkeypatch):
     """eManuAL, open on the pretend card, with nothing remembered from other tests."""

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Sharp on a television.** Covers, pages, words and AL are drawn with every pixel of a 720p picture, instead of being
+  drawn for the handheld's screen and enlarged. It fills a widescreen too, with six covers on a shelf instead of four.
+- It also fills the screens of the other handhelds KNULLI supports: 720 × 480, 720 × 720, 1024 × 768 and 1280 × 720.
+- Nothing looks different on a 640 × 480 screen. The other sizes have been drawn on a computer, and 1280 × 720 on an
+  RG35XX H, but none has been seen on a television or on those handhelds yet.
+
 ## 1.0.0-rc.12 (30 December 2026)
 
 The first version to be published. It looks and works as rc.11 did.

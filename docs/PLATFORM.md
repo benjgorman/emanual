@@ -103,7 +103,8 @@ runtime libraries inside it are GPL-3.0 with an exception that allows them in an
   most recently. No picture is larger than 5.5 million pixels. Past that, the page is enlarged.
 - A cover is made by one `pdftoppm`, as a JPEG 420 pixels long, and kept in eManuAL's own folder. The
   shelf needs those in view first, then the shelves either side, then the rest when it has nothing
-  better to do. It stops while someone is reading. About 20 MB of covers is kept in memory.
+  better to do. It stops while someone is reading. About 24 MB of covers is kept in memory, or 54 MB on a
+  screen with half as many pixels again in each direction.
 - Two pages are prepared at once, and work on pages that have been scrolled past is stopped.
 
 Measured with 1.0.0-rc.1 on the RG35XX H, off screen, with a real card holding 87 scraped manuals (2,570 pages):
@@ -157,10 +158,38 @@ Eight of the 87 begin with a scan of the whole jacket opened out, back cover on 
 the right. Two Game Boy Color covers are just as wide without being spreads. Since rc.5 the eight are cropped on
 the shelf and the two are not.
 
+**On a television** KNULLI's `knulli-resolution` script gives a program 1280 × 720 over HDMI, also when the television is
+set to 1080p, so that is the most there is to draw with. Measured on the handheld off screen, on 30 December 2026, with
+88 manuals. It has not been seen on a television yet:
+
+| | 640 × 480 | 1280 × 720 |
+|---|---|---|
+| Drawing the shelf | 13 ms | 23 ms |
+| Drawing a page | 7 ms | 12 ms |
+| Preparing a square page | 138 to 157 ms, 480 pixels wide | 169 to 203 ms, 720 pixels wide |
+
+On a computer, compared with rc.12 at 1280 × 720:
+
+| | rc.12, enlarged | Now |
+|---|---|---|
+| Drawing the shelf | 3.2 ms | 1.8 ms |
+| Cover Flow, moving | 3.7 ms | 2.9 ms |
+| Preparing a page, fit width | 49 ms, 640 pixels wide | 96 ms, 1280 pixels wide |
+| Covers in memory | 8 MB | 21 MB |
+
 All 87 could be opened. Of the 12, 2 had words to search. `/tmp/emanual.log` records how long each page took.
 SDL on the handheld has no `dummy` driver, so tests there have to draw to a plain surface.
 
+## Screens
+
+From `knulli-resolution`: the RG34XX and RG34XX SP are 720 × 480, the RG CubeXX is 720 × 720, and the other H700
+handhelds are 640 × 480. The TrimUI Brick (1024 × 768) and Smart Pro (1280 × 720) sizes come from muOS's device list.
+KNULLI's `es_input.cfg` has a button map for each of them.
+
 ## Checklist for the handheld
+
+- [ ] On a television: covers are sharp, the picture fills the screen, and the shelf and Cover Flow move smoothly
+- [ ] On a television: pages are ready before they are reached, scrolling at the steady speed
 
 - [x] Covers appear quickly the first time, and at once after that
 - [ ] The shelf and list scroll smoothly, Cover Flow turns smoothly, and a cover grows into its first page
@@ -179,3 +208,8 @@ SDL on the handheld has no `dummy` driver, so tests there have to draw to a plai
 - [x] A 20-page scan is read in a reasonable time, and the interface stays smooth meanwhile
 - [x] Searching Worms Armageddon for "grenade" finds the right pages
 - [ ] Text is comfortable to read at arm's length, in all three papers
+
+And on other handhelds, none of which we have:
+
+- [ ] RG34XX, RG CubeXX, TrimUI Brick and TrimUI Smart Pro: the picture fills the screen, and the buttons do what the
+      footer says

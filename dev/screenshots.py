@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only (additional terms: see NOTICE. AL and his artwork are licensed separately)
 """Draw every screen without a window and save it as a PNG.
 
-    python dev/screenshots.py [folder]         default: docs/screenshots
+    python dev/screenshots.py [folder] [size]  default: docs/screenshots 640x480
 """
 
 import random
@@ -46,6 +46,9 @@ WORD = "pearl" if WORDS.exists() else "secret"
 def main() -> None:
     target = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/screenshots")
     target.mkdir(parents=True, exist_ok=True)
+    size = sys.argv[2] if len(sys.argv) > 2 else "640x480"
+    pygame.display.init()
+    pygame.display.set_mode(demo.screen(size))
     pilot = Pilot(demo.build("three"))
     pilot.run(400)
     pygame.image.save(pilot.picture(), target / "starting.png")
@@ -80,7 +83,7 @@ def main() -> None:
             pilot.top.type(letter)
         wait and pilot.wait()
 
-    if app.canvas.present:
+    if app.canvas.present and size == "640x480":
         al_alone()
     pilot.wait()
 
@@ -221,6 +224,12 @@ def main() -> None:
         pilot.wait(lambda: pilot.app.worker.done).run(400).wait()
         shot(f"state-{scenario}")
         pilot.app.close()
+    if size == "640x480":                       # and how the collection looks on other screens
+        for other in list(demo.SCREENS)[1:]:
+            pygame.display.set_mode(demo.screen(other))
+            pilot = Pilot(demo.build("full")).wait().press(pad.RIGHT).run(9000).wait()
+            shot(f"shelf-{other}")
+            pilot.app.close()
 
 
 if __name__ == "__main__":
