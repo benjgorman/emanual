@@ -61,8 +61,8 @@ There is nothing else to install: eManuAL uses the Python, Pygame and Poppler th
 the download.
 
 1. Download the zip from [Releases](https://github.com/benjgorman/emanual/releases) and unzip it on your computer.
-2. Open its `roms/tools` folder, and copy everything inside (`eManuAL.sh`, the `eManuAL` folder and the `images` folder)
-   into `roms/tools` on your card:
+2. Copy everything you unzipped (`eManuAL.sh`, the `eManuAL` folder and the `images` folder) into `roms/tools` on your
+   card:
    - **Over the network, with one or two cards:** in the `share` folder. Turn on SAMBA in KNULLI first, as described in
      [KNULLI's network guide](https://knulli.org/play/add-games/network-transfer/).
    - **One card, in a card reader:** on the `SHARE` partition.

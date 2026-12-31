@@ -22,9 +22,9 @@ def test_release_zip(tmp_path):
     assert path.read_bytes() == package.build(tmp_path).read_bytes()
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
-        archive.extractall(tmp_path / "card")
-    assert all(name.startswith(("roms/tools/eManuAL", "roms/tools/images/eManuAL-")) for name in names)
-    assert [n for n in names if n.endswith(".sh")] == ["roms/tools/eManuAL.sh"]
+        archive.extractall(tmp_path / "card/roms/tools")
+    assert all(name.startswith(("eManuAL", "images/eManuAL-")) for name in names)
+    assert [n for n in names if n.endswith(".sh")] == ["eManuAL.sh"]
     assert not any("__pycache__" in n or "/dev/" in n or "/tests/" in n for n in names)
 
     # The unpacked copy must work alone, from its own folder, and leave nothing behind.
@@ -38,7 +38,7 @@ def test_release_zip(tmp_path):
 
 def test_the_program_that_reads_scans_needs_nothing_from_the_firmware(tmp_path):
     with zipfile.ZipFile(package.build(tmp_path)) as archive:
-        folder = "roms/tools/eManuAL/emanual/tesseract/"
+        folder = "eManuAL/emanual/tesseract/"
         program = archive.read(folder + "tesseract")
         assert archive.getinfo(folder + "tesseract").external_attr >> 16 == 0o755
         assert b"Apache License" in archive.read(folder + "LICENSE_TESSERACT.txt")
@@ -55,7 +55,7 @@ def test_the_unpacked_copy_runs_and_closes(tmp_path, al):
     """The real main loop, from the release zip, on a pretend card. Also with all of AL's files deleted, as
     in a version that somebody shares without him."""
     with zipfile.ZipFile(package.build(tmp_path)) as archive:
-        archive.extractall(tmp_path / "card")
+        archive.extractall(tmp_path / "card/roms/tools")
     if not al:
         shutil.rmtree(tmp_path / "card/roms/tools/eManuAL/emanual/character")
         shutil.rmtree(tmp_path / "card/roms/tools/images")
@@ -85,7 +85,7 @@ def test_the_licence_and_the_credit_go_everywhere():
     assert "GNU GENERAL PUBLIC LICENSE" in licence and "Version 3" in licence
     assert f"eManuAL by {emanual.__author__}, {emanual.HOME_PAGE}" in notice
     assert "memROMry by Benjamin Gorman, https://github.com/benjgorman/memromry" in notice      # built from it
-    assert {"roms/tools/eManuAL/LICENSE.txt", "roms/tools/eManuAL/NOTICE.txt"} <= package.CONTENTS.keys()
+    assert {"eManuAL/LICENSE.txt", "eManuAL/NOTICE.txt"} <= package.CONTENTS.keys()
     sources = [ROOT / "eManuAL.sh", *(path for folder in ("emanual", "dev", "tests")
                                        for path in (ROOT / folder).rglob("*.py"))]
     for path in sources:
@@ -94,7 +94,7 @@ def test_the_licence_and_the_credit_go_everywhere():
 
 
 def test_al_has_a_licence_of_his_own():
-    character, him = ROOT / "emanual/character", "roms/tools/eManuAL/emanual/character/"
+    character, him = ROOT / "emanual/character", "eManuAL/emanual/character/"
     terms = (character / "LICENSE.txt").read_text()
     assert "LicenseRef-eManuAL-AL" in terms and "Copyright (c) 2026 Benjamin Gorman" in terms
     assert {him + name for name in ("LICENSE.txt", "al.json", "al.png", "lines.json", "logo.png")} == \
@@ -171,4 +171,4 @@ def test_the_launcher_adds_only_missing_pictures(tmp_path, known, pictures, sent
     entry = "http://127.0.0.1:1234/systems/tools/games/0123456789abcdef0123456789abcdef/media/"
     assert [line.split()[-1] for line in asked] == [entry + field for field in sent]
     names = set(re.findall(r"@(\S+)", " ".join(asked)))
-    assert {f"roms/tools/{name}" for name in names} <= package.CONTENTS.keys()
+    assert names <= package.CONTENTS.keys()

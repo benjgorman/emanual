@@ -13,17 +13,17 @@ from emanual import __version__
 
 PROGRAM = ROOT / "emanual/tesseract/tesseract"     # reads scanned pages; built by dev/ocr/build.sh
 
-# Unzipped at the top of the card, everything lands in KNULLI's Tools menu.
+# The zip opens straight to what goes in KNULLI's Tools folder, roms/tools.
 # There must be only one .sh file: every one of them becomes a menu entry.
 CONTENTS = {name: path for name, path in {
-    "roms/tools/eManuAL.sh": ROOT / "eManuAL.sh",
+    "eManuAL.sh": ROOT / "eManuAL.sh",
     # For the menu: box art, a screenshot and a logo, because themes differ in which they show.
-    "roms/tools/images/eManuAL-thumb.png": ROOT / "images/eManuAL-thumb.png",
-    "roms/tools/images/eManuAL-image.png": ROOT / "docs/screenshots/shelf.png",
-    "roms/tools/images/eManuAL-marquee.png": ROOT / "images/eManuAL-marquee.png",
-    "roms/tools/eManuAL/LICENSE.txt": ROOT / "LICENSE",
-    "roms/tools/eManuAL/NOTICE.txt": ROOT / "NOTICE",
-    **{f"roms/tools/eManuAL/{path.relative_to(ROOT).as_posix()}": path
+    "images/eManuAL-thumb.png": ROOT / "images/eManuAL-thumb.png",
+    "images/eManuAL-image.png": ROOT / "docs/screenshots/shelf.png",
+    "images/eManuAL-marquee.png": ROOT / "images/eManuAL-marquee.png",
+    "eManuAL/LICENSE.txt": ROOT / "LICENSE",
+    "eManuAL/NOTICE.txt": ROOT / "NOTICE",
+    **{f"eManuAL/{path.relative_to(ROOT).as_posix()}": path
        for path in sorted((ROOT / "emanual").rglob("*"))
        if path.suffix in (".py", ".ttf", ".txt", ".png", ".json", ".traineddata") or path == PROGRAM},
 }.items() if path.exists()}                         # a version without AL has no pictures for the menu either
